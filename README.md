@@ -1,6 +1,6 @@
 # The Ibn Awf Framework
 
-Two sample Bengali Markdown lessons demonstrate a static reader and browser-local study tools. The reader renders as HTML. Highlights, their automatic bookmarks, manual bookmarks, notes, and reading progress use IndexedDB in the current browser profile. The finished-reading flag is explicit and the reader remembers the last section separately.
+The Bengali Markdown reader organizes chapters into books and volumes. The sample book has two volumes. Guests keep study data in their browser. Readers signed in with Google can access their private notes and highlights from any device using the same account.
 
 ## Run locally
 
@@ -19,9 +19,11 @@ SITE_BASE=/ibn-awf-framework pnpm build
 SITE_BASE=/ibn-awf-framework pnpm preview
 ```
 
-## Add a lesson
+## Add a book, volume, or chapter
 
-Copy a sample from `src/content/lessons/`. Give the copy a new stable `id`, URL `slug`, title, summary, category, order, tags, and estimated minutes. Start with `status: draft` and `contentRevision: 1`. Draft lessons appear in local development. Set `status: published` when ready to include the lesson in a production build.
+Add books and their volumes in `src/content/catalog.json`. Give each a stable ID, URL slug, title, summary, and positive order. Book IDs and slugs are unique within the catalog. Volume IDs are unique across books, while volume slugs and order are unique within each book.
+
+Copy a sample chapter from `src/content/lessons/`. Give the copy a new stable `id` and globally unique `slug`. Set `volumeId` to the parent volume's ID and `order` to the chapter number within that volume. Update the title, summary, category, tags, and estimated minutes. Start with `status: draft` and `contentRevision: 1`. Draft chapters appear in local development. In a production build, each published chapter is included in its volume's outline. Publishing the first chapter makes its volume and book visible in the library.
 
 Keep each `sections` entry in the same order as its level-two heading. Place the corresponding section marker before the heading and a block marker before each passage. The build creates the heading's block ID from the section ID.
 
@@ -35,7 +37,7 @@ Keep each `sections` entry in the same order as its level-two heading. Place the
 গ্রাহক কীভাবে সিদ্ধান্ত নেন তা পর্যবেক্ষণ করুন।
 ```
 
-Keep lesson, section and block IDs unchanged when revising a published lesson. Increment `contentRevision` when the reader text changes. If a block ID must change, preserve its old ID as an alias, as in `<!-- block: new-passage aliases: original-passage -->`. Use app-relative Markdown links beginning with `/learn/` for other lessons. The build prefixes those links with the Pages base path. Use `<span lang="ar" dir="rtl">…</span>` for Arabic inline text.
+Keep chapter, section and block IDs unchanged when revising a chapter so saved highlights and notes can locate the source passage. Keep published slugs stable so links continue to work. Increment `contentRevision` when the reader text changes. If a block ID must change, preserve its old ID as an alias, as in `<!-- block: new-passage aliases: original-passage -->`. Use app-relative Markdown links beginning with `/learn/` for other chapters. The build prefixes those links with the Pages base path. Use `<span lang="ar" dir="rtl">…</span>` for Arabic inline text.
 
 ## Publish to GitHub Pages
 
@@ -44,7 +46,13 @@ Keep lesson, section and block IDs unchanged when revising a published lesson. I
 3. Push to `main` or run **Build and deploy GitHub Pages** from the Actions tab. The workflow uses the Pages origin and base path. GitHub publishes the `dist/` artifact.
 4. Open the URL shown on the deployment. Refresh a nested lesson and check that assets, lesson links, and local saves work on that URL.
 
-Public lesson content is packaged into the artifact. Personal data is scoped to the browser profile and site origin. Use the backup in Settings to move your personal data between the local preview and the deployed site, or to another browser. Keep personal backup JSON out of the repository.
+Public lesson content is packaged into the artifact. Guest study data is scoped to the browser profile and site origin. Use the backup in Settings to move that data to another browser. Keep personal backup JSON out of the repository.
+
+## Private account sync
+
+Enable Google in Firebase Authentication and add the Pages hostname under Authentication settings → Authorized domains. Deploy `firestore.rules` to the same project. The Pages build uses the public Firebase web identifiers described below. Use the project's Firebase auth domain for the Google pop-up.
+
+Google sign-in syncs private notes and highlights per account. Manual bookmarks and reading progress continue to use the browser's store. The account dialog can copy guest notes and highlights into the selected account on request. This adds missing records without replacing account records with the same IDs. The public annotations feature retains its independent guest publishing identity.
 
 ## Public highlights and notes
 

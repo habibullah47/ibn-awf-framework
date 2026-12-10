@@ -1,0 +1,37 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import LessonCards from '../../../components/LessonCards.astro';
+import { bookPath, getCatalog, sitePath, volumePath } from '../../../lib/lessons';
+import '../../../styles/catalog.css';
+
+export async function getStaticPaths() {
+  return (await getCatalog()).flatMap(book => book.volumes.map((volume, index) => ({
+    params: { book: book.slug, volume: volume.slug },
+    props: { book, volume, prev: book.volumes[index - 1], next: book.volumes[index + 1] },
+  })));
+}
+
+const { book, volume, prev, next } = Astro.props;
+const bn = new Intl.NumberFormat('bn-BD');
+const trail = [
+  { title: 'পাঠাগার', href: sitePath('library/') },
+  { title: book.title, href: bookPath(book) },
+];
+---
+<Shell title={volume.title} page="library" lessons={volume.lessons} trail={trail}>
+  <div class="catalog-page">
+    <div class="page-heading"><div>
+      <p class="catalog-label"><a class="text-link" href={bookPath(book)}>{book.title}</a> · ভলিউম {bn.format(volume.order)}</p>
+      <h1>{volume.title}</h1>
+      <p>{volume.summary}</p>
+    </div></div>
+    <section aria-labelledby="chapter-list">
+      <div class="section-heading"><h2 id="chapter-list">অধ্যায়সমূহ</h2></div>
+      <LessonCards lessons={volume.lessons} showChapterNumber />
+    </section>
+    <nav class="lesson-pager" aria-label="আগের ও পরের ভলিউম">
+      {prev && <a href={volumePath(book, prev)}><span>আগের ভলিউম</span><strong>{prev.title}</strong></a>}
+      {next && <a href={volumePath(book, next)}><span>পরের ভলিউম</span><strong>{next.title}</strong></a>}
+    </nav>
+  </div>
+</Shell>

@@ -7,14 +7,20 @@ const lessons = await getLessons();
 <Shell title="সেটিংস" page="settings" lessons={lessons}>
   <div class="page-heading"><div><h1>সেটিংস</h1><p>পড়ার চেহারা বদলাও ও ব্যক্তিগত স্টাডি ডেটার ব্যাকআপ রাখো।</p></div></div>
   <div class="settings-grid">
+    <section class="surface" data-account-settings hidden><h2>Google অ্যাকাউন্ট</h2>
+      <p>একই অ্যাকাউন্টে যেকোনো ডিভাইস থেকে ব্যক্তিগত নোট ও হাইলাইট খুলতে পারো।</p>
+      <div class="dialog-actions left"><button type="button" class="button neutral" data-account-open aria-controls="account-dialog" aria-haspopup="dialog" hidden><span data-account-label>সাইন ইন</span></button></div>
+    </section>
     <section class="surface"><h2>পড়ার চেহারা</h2>
       <div class="field-row"><label for="theme-select">থিম</label><select id="theme-select" data-theme-select disabled><option value="system">ডিভাইসের সেটিংস</option><option value="light">হালকা</option><option value="dark">গাঢ়</option></select></div>
       <div class="field-row"><label for="size-select">পাঠের লেখার আকার</label><select id="size-select" data-reader-size disabled><option value="regular">স্বাভাবিক</option><option value="large">বড়</option><option value="largest">আরও বড়</option></select></div>
     </section>
-    <section class="surface"><h2>ব্যাকআপ ও পুনরুদ্ধার</h2><p>হাইলাইট, বুকমার্ক, নোট ও অগ্রগতি এই ব্রাউজারে থাকে। অন্য ব্রাউজারে নিতে JSON ব্যাকআপ ব্যবহার করো।</p>
+    <section class="surface"><h2>ব্যাকআপ ও পুনরুদ্ধার</h2>
+      <p data-local-restore>অতিথি হিসেবে সেভ করা লেখা এই ব্রাউজারে থাকে। অন্য ব্রাউজারে নিতে JSON ব্যাকআপ ব্যবহার করো।</p>
+      <p data-cloud-backup-copy hidden>তোমার ক্লাউড নোট ও হাইলাইট ব্যাকআপে রাখা যাবে। এই ব্রাউজারে JSON ব্যাকআপ পুনরুদ্ধার করতে অ্যাকাউন্ট থেকে সাইন আউট করো।</p>
       <div class="dialog-actions left" data-personal hidden>
         <button type="button" class="button primary" data-backup-download><Icon name="download" size={18} />ব্যাকআপ ডাউনলোড</button>
-        <label class="button neutral upload-button">ব্যাকআপ বেছে নাও<input type="file" accept=".json,application/json" data-backup-file /></label>
+        <label class="button neutral upload-button" data-local-restore>ব্যাকআপ বেছে নাও<input type="file" accept=".json,application/json" data-backup-file /></label>
       </div>
       <p data-backup-error class="notice" hidden></p>
     </section>

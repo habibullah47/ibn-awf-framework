@@ -1,0 +1,16 @@
+.account-name { font-weight: 700; overflow-wrap: anywhere; }
+.account-email { overflow-wrap: anywhere; }
+.account-copy-description { margin-top: .85rem; }
+.account-status:not(:empty) { margin-top: .7rem; color: var(--muted); }
+.account-trigger { white-space: nowrap; }
+.breadcrumb { flex-wrap: wrap; row-gap: .2rem; }
+:root[data-study-account="suspended"] :is(#main-content, .study-dialog, .toast) { visibility: hidden; }
+
+@media (max-width: 760px) {
+  .topbar .account-trigger { width: 2.55rem; min-height: 2.55rem; padding: 0; }
+  .topbar .account-trigger-label { display: none; }
+}
+@media (max-width: 400px) {
+  .topbar .top-actions { gap: .28rem; }
+  .topbar .top-actions :is(.icon-button, .account-trigger) { width: 2.25rem; height: 2.25rem; min-height: 2.25rem; }
+}

@@ -1,0 +1,51 @@
+---
+import Shell from '../../../layouts/Shell.astro';
+import Icon from '../../../components/Icon.astro';
+import { getCatalog, sitePath, volumePath } from '../../../lib/lessons';
+import '../../../styles/catalog.css';
+
+export async function getStaticPaths() {
+  return (await getCatalog()).map(book => ({
+    params: { book: book.slug },
+    props: { book },
+  }));
+}
+
+const { book } = Astro.props;
+const lessons = book.volumes.flatMap(volume => volume.lessons);
+const bn = new Intl.NumberFormat('bn-BD');
+---
+<Shell title={book.title} page="library" lessons={lessons} trail={[{ title: 'পাঠাগার', href: sitePath('library/') }]}>
+  <div class="catalog-page">
+    <div class="page-heading"><div>
+      <p class="catalog-label"><a class="text-link" href={sitePath('library/')}>পাঠাগার</a></p>
+      <h1>{book.title}</h1>
+      <p>{book.summary}</p>
+    </div></div>
+    <section aria-labelledby="volume-list">
+      <div class="section-heading"><h2 id="volume-list">ভলিউমসমূহ</h2></div>
+      <div class="catalog-grid">
+        {book.volumes.map(volume => (
+          <article class="surface" data-catalog-volume={volume.id}>
+            <div class="catalog-heading">
+              <span class="tile-icon mint"><Icon name="book" size={22} /></span>
+              <div>
+                <span class="catalog-label">ভলিউম {bn.format(volume.order)}</span>
+                <h3><a href={volumePath(book, volume)}>{volume.title}</a></h3>
+                <p>{volume.summary}</p>
+              </div>
+            </div>
+            <ol class="catalog-chapter-list" aria-label={`${volume.title} ভলিউমের অধ্যায়`}>
+              {volume.lessons.map(lesson => (
+                <li><a href={sitePath(`learn/${lesson.slug}/`)}>
+                  <span><span class="catalog-label">অধ্যায় {bn.format(lesson.order)}</span> {lesson.title}</span>
+                  <Icon name="chevron" size={16} />
+                </a></li>
+              ))}
+            </ol>
+          </article>
+        ))}
+      </div>
+    </section>
+  </div>
+</Shell>

@@ -1,6 +1,7 @@
 import { createBackup, getStudyState, parseBackup, restoreBackup, subscribeStudyChanges } from './storage.js';
 import { setupReader } from './reader.js';
 import { setupNotes, setupSaved } from './records.js';
+import { setupAccount } from './account-ui.js';
 import { $, $$, announce, download, el, errorMessage, lessons, number, readComplete } from './ui.js';
 
 function preference(key, value) {
@@ -192,12 +193,15 @@ async function refresh() {
     renderPage?.(snapshot);
   } catch (error) {
     if (revision !== sequence) return;
-    storageError.textContent = 'এই ব্রাউজারে স্টাডি ডেটা খোলা যায়নি। স্টোরেজ চালু করে পাতা আবার খোলো।';
+    storageError.textContent = document.documentElement.dataset.studyAccount === 'signed-in'
+      ? 'ক্লাউডের নোট ও হাইলাইট খোলা যায়নি। ইন্টারনেট সংযোগ দেখে পাতা আবার খোলো।'
+      : 'এই ব্রাউজারে স্টাডি ডেটা খোলা যায়নি। স্টোরেজ চালু করে পাতা আবার খোলো।';
     storageError.hidden = false;
     console.error(error);
   }
 }
 
+setupAccount();
 if (page === 'reader') renderPage = setupReader(refresh);
 if (page === 'saved') renderPage = setupSaved(refresh);
 if (page === 'notes') renderPage = setupNotes(refresh);

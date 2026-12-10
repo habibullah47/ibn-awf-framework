@@ -1,11 +1,12 @@
 ---
 id: small-pilot
 slug: small-pilot
+volumeId: ibn-awf-v2
 title: ছোট পরিসরে পরীক্ষা
 summary: পরীক্ষার সীমা, খরচ এবং সাফল্যের মাপকাঠি আগেই লিখে রাখুন, যাতে ফল দেখে সিদ্ধান্ত নিতে পারেন।
 category: ব্যবসার ভিত্তি
 estimatedMinutes: 7
-order: 2
+order: 1
 contentRevision: 1
 status: published
 tags: [পরীক্ষা, খরচ, pilot, metrics]

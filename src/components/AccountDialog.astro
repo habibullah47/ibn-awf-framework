@@ -1,0 +1,26 @@
+---
+import Icon from './Icon.astro';
+import '../styles/account.css';
+---
+<dialog class="study-dialog account-dialog" id="account-dialog" aria-labelledby="account-title">
+  <div class="dialog-heading">
+    <h2 id="account-title">আমার অ্যাকাউন্ট</h2>
+    <button class="icon-button" type="button" data-account-close aria-label="বন্ধ করো"><Icon name="close" /></button>
+  </div>
+  <section data-account-guest>
+    <p>একই Google অ্যাকাউন্ট দিয়ে সাইন ইন করলে ফোন ও কম্পিউটারে তোমার ব্যক্তিগত নোট ও হাইলাইট পাবে।</p>
+    <div class="dialog-actions left">
+      <button type="button" class="button primary" data-account-sign-in>Google দিয়ে সাইন ইন</button>
+    </div>
+  </section>
+  <section data-account-member hidden>
+    <p class="account-name" data-account-name></p>
+    <p class="muted account-email" data-account-email></p>
+    <p class="account-copy-description">এই ব্রাউজারে অতিথি হিসেবে রাখা নোট ও হাইলাইট চাইলে এই অ্যাকাউন্টে কপি করতে পারো।</p>
+    <div class="dialog-actions left">
+      <button type="button" class="button primary" data-account-copy>এই ব্রাউজারের লেখা কপি করো</button>
+      <button type="button" class="button neutral" data-account-sign-out>সাইন আউট</button>
+    </div>
+  </section>
+  <p class="account-status" role="status" data-account-status></p>
+</dialog>

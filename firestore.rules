@@ -112,5 +112,116 @@ service cloud.firestore {
       allow update: if validWriter(request.resource.data, uid)
         && request.time >= resource.data.lastPublishedAt + duration.value(10, 's');
     }
+
+    function ownsPrivateStudy(uid) {
+      return owns(uid) && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function privateDate(value) {
+      return value is string
+        && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,3})?Z$');
+    }
+
+    function validPrivateStudy(data, id, required, optional) {
+      let base = ['id', 'lessonId', 'revision', 'createdAt', 'updatedAt'];
+      let fields = base.concat(required);
+      return data.keys().hasAll(fields)
+        && data.keys().hasOnly(fields.concat(optional))
+        && validIdentifier(id) && data.id == id && validIdentifier(data.lessonId)
+        && data.revision is int && data.revision > 0 && data.revision <= 9007199254740991
+        && privateDate(data.createdAt) && privateDate(data.updatedAt);
+    }
+
+    function privateRevisionAdvances() {
+      return request.resource.data.id == resource.data.id
+        && request.resource.data.lessonId == resource.data.lessonId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.revision == resource.data.revision + 1;
+    }
+
+    function validPrivateSegment(segment) {
+      let fields = ['sectionId', 'blockId', 'exact', 'prefix', 'suffix', 'start', 'end'];
+      return segment is map && segment.keys().hasOnly(fields)
+        && validIdentifier(segment.sectionId) && validIdentifier(segment.blockId)
+        && segment.exact is string && segment.exact.size() > 0 && segment.exact.size() <= 12000
+        && segment.prefix is string && segment.prefix.size() <= 64
+        && segment.suffix is string && segment.suffix.size() <= 64
+        && segment.start is int && segment.end is int
+        && segment.start >= 0 && segment.end > segment.start && segment.end <= 10000000;
+    }
+
+    function validPrivateSegments(segments) {
+      // Check each position within the rules evaluator's expression limit.
+      let count = segments.size();
+      return count >= 1 && count <= 5
+        && validPrivateSegment(segments[0])
+        && (count < 2 || validPrivateSegment(segments[1]))
+        && (count < 3 || validPrivateSegment(segments[2]))
+        && (count < 4 || validPrivateSegment(segments[3]))
+        && (count < 5 || validPrivateSegment(segments[4]));
+    }
+
+    function validPrivateHighlight(data, id) {
+      return validPrivateStudy(data, id, ['segments', 'excerpt', 'color', 'contentRevision'], [])
+        && data.color in ['yellow', 'green', 'blue', 'pink']
+        && data.excerpt is string && data.excerpt.size() > 0 && data.excerpt.size() <= 32000
+        && data.contentRevision is int && data.contentRevision > 0
+        && data.contentRevision <= 9007199254740991
+        && data.segments is list && validPrivateSegments(data.segments);
+    }
+
+    function validTag(tag) {
+      return tag is string && tag.size() <= 100;
+    }
+
+    function validPrivateTags(tags) {
+      let count = tags.size();
+      return count <= 12
+        && (count < 1 || validTag(tags[0]))
+        && (count < 2 || validTag(tags[1]))
+        && (count < 3 || validTag(tags[2]))
+        && (count < 4 || validTag(tags[3]))
+        && (count < 5 || validTag(tags[4]))
+        && (count < 6 || validTag(tags[5]))
+        && (count < 7 || validTag(tags[6]))
+        && (count < 8 || validTag(tags[7]))
+        && (count < 9 || validTag(tags[8]))
+        && (count < 10 || validTag(tags[9]))
+        && (count < 11 || validTag(tags[10]))
+        && (count < 12 || validTag(tags[11]));
+    }
+
+    function samePrivateAnchor(data, uid) {
+      let highlight = getAfter(/databases/$(database)/documents/privateReaders/$(uid)/highlights/$(data.highlightId)).data;
+      return highlight != null
+        && data.lessonId == highlight.lessonId
+        && data.get('sectionId', '') == highlight.segments[0].sectionId;
+    }
+
+    function validPrivateNote(data, uid, id) {
+      let tags = data.get('tags', []);
+      return validPrivateStudy(data, id, ['title', 'bodyMarkdown'], ['sectionId', 'highlightId', 'tags'])
+        && data.title is string && data.title.size() <= 160
+        && data.bodyMarkdown is string && data.bodyMarkdown.size() <= 40000
+        && (!('sectionId' in data) || validIdentifier(data.sectionId))
+        && (!('highlightId' in data) || (validIdentifier(data.highlightId) && samePrivateAnchor(data, uid)))
+        && tags is list && validPrivateTags(tags);
+    }
+
+    match /privateReaders/{uid}/highlights/{id} {
+      allow get, list, delete: if ownsPrivateStudy(uid);
+      allow create: if ownsPrivateStudy(uid) && validPrivateHighlight(request.resource.data, id)
+        && request.resource.data.revision == 1;
+      allow update: if ownsPrivateStudy(uid) && validPrivateHighlight(request.resource.data, id)
+        && privateRevisionAdvances();
+    }
+
+    match /privateReaders/{uid}/notes/{id} {
+      allow get, list, delete: if ownsPrivateStudy(uid);
+      allow create: if ownsPrivateStudy(uid) && validPrivateNote(request.resource.data, uid, id)
+        && request.resource.data.revision == 1;
+      allow update: if ownsPrivateStudy(uid) && validPrivateNote(request.resource.data, uid, id)
+        && privateRevisionAdvances();
+    }
   }
 }

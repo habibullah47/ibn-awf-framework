@@ -1,6 +1,7 @@
 ---
 id: customer-problem
 slug: customer-problem
+volumeId: ibn-awf-v1
 title: গ্রাহকের সমস্যা চেনা
 summary: পরিচিত একটি দোকানের উদাহরণ ধরে দেখুন, কীভাবে পর্যবেক্ষণ ও সাক্ষাৎকার থেকে একটি সমস্যাকে নির্দিষ্ট করা যায়।
 category: ব্যবসার ভিত্তি

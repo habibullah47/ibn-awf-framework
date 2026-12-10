@@ -8,6 +8,7 @@ const lessons = defineCollection({
   schema: z.object({
     id: stableId,
     slug: stableId,
+    volumeId: stableId,
     title: z.string().trim().min(1),
     summary: z.string().trim().min(1),
     category: z.string().trim().min(1),

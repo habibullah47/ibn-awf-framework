@@ -1,0 +1,30 @@
+---
+import Icon from './Icon.astro';
+import { bookPath, volumePath, type Book } from '../lib/lessons';
+import '../styles/catalog.css';
+
+interface Props { books: Book[] }
+const { books } = Astro.props;
+const bn = new Intl.NumberFormat('bn-BD');
+---
+<div class="catalog-grid">
+  {books.map(book => (
+    <article class="surface catalog-book" data-catalog-book={book.id}>
+      <div class="catalog-heading">
+        <span class="tile-icon mint"><Icon name="library" size={23} /></span>
+        <div>
+          <h2><a href={bookPath(book)}>{book.title}</a></h2>
+          <p>{book.summary}</p>
+        </div>
+      </div>
+      <ol class="catalog-volume-links" aria-label={`${book.title} বইয়ের ভলিউম`}>
+        {book.volumes.map(volume => (
+          <li><a href={volumePath(book, volume)}>
+            <span><span class="catalog-label">ভলিউম {bn.format(volume.order)}</span> {volume.title}</span>
+            <Icon name="chevron" size={16} />
+          </a></li>
+        ))}
+      </ol>
+    </article>
+  ))}
+</div>

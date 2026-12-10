@@ -2,14 +2,32 @@
 import Shell from '../layouts/Shell.astro';
 import LessonCards from '../components/LessonCards.astro';
 import Icon from '../components/Icon.astro';
-import { getLessons } from '../lib/lessons';
-const lessons = await getLessons();
+import Catalog from '../components/Catalog.astro';
+import { getCatalog } from '../lib/lessons';
+const books = await getCatalog();
+const lessons = books.flatMap(book => book.volumes.flatMap(volume => volume.lessons));
 ---
 <Shell title="পাঠাগার" page="library" lessons={lessons}>
-  <div class="page-heading"><div><h1>পাঠাগার</h1><p>পড়া শুরু করতে একটি নমুনা পাঠ বেছে নাও।</p></div></div>
-  <label class="search-field" hidden data-library-search><Icon name="search" /><input type="search" aria-label="পাঠ খোঁজো" placeholder="পাঠ খোঁজো" /></label>
-  <div class="dashboard-section">
+  <div class="page-heading"><div><h1>পাঠাগার</h1><p>বই খুলে ভলিউম ও অধ্যায় বেছে নাও।</p></div></div>
+  <label class="search-field" hidden data-library-search><Icon name="search" /><input type="search" aria-label="অধ্যায় খোঁজো" placeholder="বই, ভলিউম বা অধ্যায় খোঁজো" /></label>
+  <section class="dashboard-section" data-catalog-books aria-label="বইসমূহ">
+    {books.length > 0 ? <Catalog books={books} /> : <p class="empty-panel">পাঠাগারে এখনো কোনো অধ্যায় প্রকাশিত হয়নি।</p>}
+  </section>
+  <section class="dashboard-section" data-catalog-results hidden aria-labelledby="chapter-results">
+    <div class="section-heading"><h2 id="chapter-results">মিলে যাওয়া অধ্যায়</h2></div>
     <LessonCards lessons={lessons} />
-    <p data-library-empty class="empty-panel" hidden>এই খোঁজের সঙ্গে কোনো পাঠ মেলেনি।</p>
-  </div>
+    <p data-library-empty class="empty-panel" hidden>এই খোঁজের সঙ্গে কোনো অধ্যায় মেলেনি।</p>
+  </section>
 </Shell>
+<script>
+  const input = document.querySelector<HTMLInputElement>('[data-library-search] input');
+  const books = document.querySelector<HTMLElement>('[data-catalog-books]');
+  const results = document.querySelector<HTMLElement>('[data-catalog-results]');
+  input?.addEventListener('input', () => {
+    const searching = input.value.trim().length > 0;
+    if (books && results) {
+      books.hidden = searching;
+      results.hidden = !searching;
+    }
+  });
+</script>

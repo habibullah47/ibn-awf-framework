@@ -1,20 +1,6 @@
-const emulatorMode = (import.meta.env.DEV || import.meta.env.MODE === 'community-emulator')
-  && import.meta.env.PUBLIC_FIREBASE_USE_EMULATORS === 'true'
-  && typeof location !== 'undefined'
-  && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+import { firebaseWebConfig, firebaseWebEnabled, useFirebaseEmulators } from './firebase-web.js';
 
-const config = emulatorMode ? {
-  apiKey: 'demo-ibn-awf-key',
-  projectId: 'demo-ibn-awf-community',
-  appId: '1:123456789:web:ibnawfcommunity',
-} : {
-  apiKey: import.meta.env.PUBLIC_FIREBASE_API_KEY?.trim(),
-  projectId: import.meta.env.PUBLIC_FIREBASE_PROJECT_ID?.trim(),
-  appId: import.meta.env.PUBLIC_FIREBASE_APP_ID?.trim(),
-  authDomain: import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN?.trim() || undefined,
-};
-
-export const publicAnnotationsEnabled = Boolean(config.apiKey && config.projectId && config.appId);
+export const publicAnnotationsEnabled = firebaseWebEnabled;
 
 const pageSize = 30;
 const stableId = /^[a-zA-Z0-9_-]{1,160}$/;
@@ -31,10 +17,10 @@ function client() {
     import('firebase/auth'),
     import('firebase/firestore'),
   ]).then(([appSdk, authSdk, dbSdk]) => {
-    const app = appSdk.initializeApp(config, 'ibn-awf-community');
+    const app = appSdk.initializeApp(firebaseWebConfig, 'ibn-awf-community');
     const auth = authSdk.getAuth(app);
     const db = dbSdk.getFirestore(app);
-    if (emulatorMode) {
+    if (useFirebaseEmulators) {
       authSdk.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
       dbSdk.connectFirestoreEmulator(db, '127.0.0.1', 8080);
     }

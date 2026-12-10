@@ -3,27 +3,43 @@ import Shell from '../../layouts/Shell.astro';
 import Icon from '../../components/Icon.astro';
 import NoteDialog from '../../components/NoteDialog.astro';
 import PublicAnnotations from '../../components/PublicAnnotations.astro';
-import { getLessons, renderLesson, sitePath } from '../../lib/lessons';
+import { bookPath, getCatalog, renderLesson, sitePath, volumePath } from '../../lib/lessons';
+import '../../styles/catalog.css';
 export async function getStaticPaths() {
-  const lessons = await getLessons();
-  return lessons.map((lesson, index) => ({
-    params: { slug: lesson.slug },
-    props: { lesson, lessons, prev: lessons[index - 1], next: lessons[index + 1] },
-  }));
+  const books = await getCatalog();
+  const lessons = books.flatMap(book => book.volumes.flatMap(volume => volume.lessons));
+  return books.flatMap(book => {
+    const chapters = book.volumes.flatMap(volume => volume.lessons);
+    return chapters.map((lesson, index) => ({
+      params: { slug: lesson.slug },
+      props: { lesson, lessons, prev: chapters[index - 1], next: chapters[index + 1] },
+    }));
+  });
 }
 const { lesson, lessons, prev, next } = Astro.props;
 const { Content } = await renderLesson(lesson);
 const bn = new Intl.NumberFormat('bn-BD');
+const volumeLabel = `ভলিউম ${bn.format(lesson.volume.order)}`;
+const volumeHref = volumePath(lesson.book, lesson.volume);
+const trail = [
+  { title: 'পাঠাগার', href: sitePath('library/') },
+  { title: lesson.book.title, href: bookPath(lesson.book) },
+  { title: volumeLabel, href: volumeHref },
+];
 const colors = [
   { id: 'yellow', title: 'হলুদ' }, { id: 'green', title: 'সবুজ' },
   { id: 'blue', title: 'নীল' }, { id: 'pink', title: 'গোলাপি' },
 ];
 ---
-<Shell title={lesson.title} page="reader" lessons={lessons}>
+<Shell title={lesson.title} page="reader" lessons={lessons} trail={trail}>
   <div class="reader-layout" data-reader={lesson.id} data-revision={lesson.contentRevision}>
     <div class="reader-main">
       <header class="reader-header" id="lesson-start">
-        <div class="reader-meta"><span>{lesson.category}</span><span><Icon name="clock" size={17}/>{bn.format(lesson.estimatedMinutes)} মিনিট</span></div>
+        <div class="reader-meta">
+          <a class="reader-volume-link" href={volumeHref}>{volumeLabel} · {lesson.volume.title}</a>
+          <span>অধ্যায় {bn.format(lesson.order)}</span>
+          <span><Icon name="clock" size={17}/>{bn.format(lesson.estimatedMinutes)} মিনিট</span>
+        </div>
         <h1>{lesson.title}</h1>
         <p>{lesson.summary}</p>
       </header>

@@ -1,3 +1,12 @@
+import {
+  annotationScope,
+  assertCloudScope,
+  cloudAnnotationTransaction,
+  isCloudId,
+  readCloudStudy,
+  subscribeCloudStudyChanges,
+} from './cloud-study.js';
+
 const DATABASE_NAME = 'the-ibn-awf-framework-study';
 const SCHEMA_VERSION = 1;
 const BACKUP_FORMAT = 'ibn-awf-backup';
@@ -18,6 +27,13 @@ export class ConflictError extends Error {
   constructor() {
     super('এই তথ্য অন্য ট্যাবে বদলেছে। আবার খুলে সর্বশেষ সংস্করণ দেখুন।');
     this.name = 'ConflictError';
+  }
+}
+
+class CloudStudyInputError extends TypeError {
+  constructor(message) {
+    super(message);
+    this.name = 'CloudStudyInputError';
   }
 }
 
@@ -87,7 +103,11 @@ export function subscribeStudyChanges(listener) {
     if (event.data === 'changed') listener();
   };
   broadcast?.addEventListener('message', onMessage);
-  return () => broadcast?.removeEventListener('message', onMessage);
+  const stopCloud = subscribeCloudStudyChanges(listener);
+  return () => {
+    broadcast?.removeEventListener('message', onMessage);
+    stopCloud();
+  };
 }
 
 async function transact(names, mode, operation) {
@@ -123,11 +143,33 @@ async function transact(names, mode, operation) {
   }
 }
 
-export function getStudyState() {
-  return transact(STORES, 'readonly', async (stores) => {
-    const records = await Promise.all(STORES.map((name) => fromRequest(stores[name].getAll())));
-    return Object.fromEntries(STORES.map((name, index) => [name, records[index]]));
+function getLocalStudyState(names = STORES) {
+  return transact(names, 'readonly', async (stores) => {
+    const records = await Promise.all(names.map((name) => fromRequest(stores[name].getAll())));
+    return Object.fromEntries(names.map((name, index) => [name, records[index]]));
   });
+}
+
+export async function getStudyState() {
+  const scope = await annotationScope();
+  if (!scope) return getLocalStudyState();
+  const [local, cloud] = await Promise.all([
+    getLocalStudyState(['bookmarks', 'lessonProgress']),
+    readCloudStudy(scope),
+  ]);
+  assertCloudScope(scope);
+  const highlights = new Map(cloud.highlights.map(record => [record.id, record]));
+  const notes = cloud.notes.map(record => {
+    if (!record.highlightId) return record;
+    const highlight = highlights.get(record.highlightId);
+    if (highlight?.lessonId === record.lessonId) {
+      return { ...record, sectionId: highlight.segments[0].sectionId };
+    }
+    // A deleted highlight leaves its linked note at the note's saved section.
+    const { highlightId: _removed, ...detached } = record;
+    return detached;
+  });
+  return { ...local, highlights: cloud.highlights, notes };
 }
 
 function checkRevision(existing, expectedRevision) {
@@ -144,15 +186,28 @@ function prepareRevision(record, existing) {
   };
 }
 
-export function saveHighlight(record, expectedRevision = null) {
+function prepareHighlight(record, existing, expectedRevision) {
+  checkRevision(existing, expectedRevision);
+  const saved = prepareRevision(record, existing);
+  if (!validHighlight(saved) || (existing && saved.lessonId !== existing.lessonId)) {
+    throw new TypeError('হাইলাইটের তথ্য যাচাই করা যায়নি।');
+  }
+  return saved;
+}
+
+export async function saveHighlight(record, expectedRevision = null) {
+  const scope = await annotationScope();
+  if (scope) {
+    return cloudAnnotationTransaction(scope, async ({ get, put }) => {
+      const existing = await get('highlights', record.id);
+      const saved = cloudHighlight(prepareHighlight(record, existing, expectedRevision));
+      put('highlights', saved);
+      return saved;
+    });
+  }
   return transact(['highlights', 'notes'], 'readwrite', async ({ highlights, notes }) => {
     const existing = await fromRequest(highlights.get(record.id));
-    checkRevision(existing, expectedRevision);
-    const saved = prepareRevision(record, existing);
-    if (!validHighlight(saved) || (existing && saved.lessonId !== existing.lessonId)) {
-      throw new TypeError('হাইলাইটের তথ্য যাচাই করা যায়নি।');
-    }
-
+    const saved = prepareHighlight(record, existing, expectedRevision);
     await fromRequest(highlights.put(saved));
     const firstSection = saved.segments[0].sectionId;
     if (existing && firstSection !== existing.segments[0].sectionId) {
@@ -165,7 +220,9 @@ export function saveHighlight(record, expectedRevision = null) {
   });
 }
 
-export function deleteHighlight(id, expectedRevision) {
+export async function deleteHighlight(id, expectedRevision) {
+  const scope = await annotationScope();
+  if (scope) return deleteCloudAnnotation(scope, 'highlights', id, expectedRevision);
   return transact(['highlights', 'notes'], 'readwrite', async ({ highlights, notes }) => {
     const existing = await fromRequest(highlights.get(id));
     checkRevision(existing, expectedRevision);
@@ -201,25 +258,53 @@ export function deleteBookmark(id) {
   return transact(['bookmarks'], 'readwrite', ({ bookmarks }) => fromRequest(bookmarks.delete(id)));
 }
 
-export function saveNote(record, expectedRevision = null) {
+function prepareNote(record, existing, expectedRevision) {
+  checkRevision(existing, expectedRevision);
+  const saved = prepareRevision(record, existing);
+  if (!validNote(saved) || (existing && saved.lessonId !== existing.lessonId)) {
+    throw new TypeError('নোটের তথ্য যাচাই করা যায়নি।');
+  }
+  return saved;
+}
+
+async function resolveNoteSection(note, getHighlight) {
+  if (!note.highlightId) return;
+  const highlight = await getHighlight(note.highlightId);
+  if (!highlight || highlight.lessonId !== note.lessonId) throw new ConflictError();
+  note.sectionId = highlight.segments[0].sectionId;
+}
+
+export async function saveNote(record, expectedRevision = null) {
+  const scope = await annotationScope();
+  if (scope) {
+    return cloudAnnotationTransaction(scope, async ({ get, put }) => {
+      const existing = await get('notes', record.id);
+      const note = prepareNote(record, existing, expectedRevision);
+      await resolveNoteSection(note, id => get('highlights', id));
+      const saved = cloudNote(note);
+      put('notes', saved);
+      return saved;
+    });
+  }
   return transact(['notes', 'highlights'], 'readwrite', async ({ notes, highlights }) => {
     const existing = await fromRequest(notes.get(record.id));
-    checkRevision(existing, expectedRevision);
-    const saved = prepareRevision(record, existing);
-    if (!validNote(saved) || (existing && saved.lessonId !== existing.lessonId)) {
-      throw new TypeError('নোটের তথ্য যাচাই করা যায়নি।');
-    }
-    if (saved.highlightId) {
-      const highlight = await fromRequest(highlights.get(saved.highlightId));
-      if (!highlight || highlight.lessonId !== saved.lessonId) throw new ConflictError();
-      saved.sectionId = highlight.segments[0].sectionId;
-    }
+    const saved = prepareNote(record, existing, expectedRevision);
+    await resolveNoteSection(saved, id => fromRequest(highlights.get(id)));
     await fromRequest(notes.put(saved));
     return saved;
   });
 }
 
-export function deleteNote(id, expectedRevision) {
+function deleteCloudAnnotation(scope, store, id, expectedRevision) {
+  return cloudAnnotationTransaction(scope, async ({ get, remove }) => {
+    checkRevision(await get(store, id), expectedRevision);
+    remove(store, id);
+  });
+}
+
+export async function deleteNote(id, expectedRevision) {
+  const scope = await annotationScope();
+  if (scope) return deleteCloudAnnotation(scope, 'notes', id, expectedRevision);
   return transact(['notes'], 'readwrite', async ({ notes }) => {
     const existing = await fromRequest(notes.get(id));
     checkRevision(existing, expectedRevision);
@@ -335,6 +420,83 @@ function validNote(record) {
     && isPositiveInteger(record.revision);
 }
 
+function cloudHighlight(record) {
+  if (!isCloudId(record.id) || !isCloudId(record.lessonId) ||
+      record.excerpt.length > 32000 || record.segments.length > 5) {
+    throw new CloudStudyInputError('ক্লাউডে সেভ করতে সর্বোচ্চ ৫টি অংশ ও ৩২,০০০ অক্ষরের হাইলাইট বেছে নাও।');
+  }
+  const segments = record.segments.map(({ sectionId, blockId, start, end, exact, prefix, suffix }) => {
+    if (!isCloudId(sectionId) || !isCloudId(blockId) || end > 10000000 ||
+        exact.length > 12000 || prefix.length > 64 || suffix.length > 64) {
+      throw new CloudStudyInputError('ক্লাউডে হাইলাইটের অবস্থান সেভ করা যায়নি। ছোট অংশ বেছে নাও।');
+    }
+    return { sectionId, blockId, start, end, exact, prefix, suffix };
+  });
+  const { id, lessonId, contentRevision, color, excerpt, createdAt, updatedAt, revision } = record;
+  return { id, lessonId, contentRevision, color, excerpt, segments, createdAt, updatedAt, revision };
+}
+
+function cloudNote(record) {
+  const { id, lessonId, sectionId, highlightId, title, bodyMarkdown, tags, createdAt, updatedAt, revision } = record;
+  if (![id, lessonId].every(isCloudId) || (sectionId != null && !isCloudId(sectionId)) ||
+      (highlightId != null && !isCloudId(highlightId)) ||
+      title.length > 160 || bodyMarkdown.length > 40000 ||
+      (tags != null && (tags.length > 12 || tags.some(tag => tag.length > 100)))) {
+    throw new CloudStudyInputError('ক্লাউডে সেভ করতে নোটের শিরোনাম ১৬০ ও লেখা ৪০,০০০ অক্ষরের মধ্যে রাখো।');
+  }
+  const data = { id, lessonId, title, bodyMarkdown, createdAt, updatedAt, revision };
+  if (sectionId != null) data.sectionId = sectionId;
+  if (highlightId != null) data.highlightId = highlightId;
+  if (tags != null) data.tags = tags;
+  return data;
+}
+
+export async function copyLocalAnnotationsToAccount() {
+  const scope = await annotationScope();
+  if (!scope) throw new Error('ক্লাউডে কপি করতে Google দিয়ে সাইন ইন করো।');
+  const local = await getLocalStudyState(['highlights', 'notes']);
+  let copied = 0;
+  let skipped = 0;
+  for (const name of ['highlights', 'notes']) {
+    const pending = [];
+    for (const record of local[name]) {
+      try {
+        const saved = name === 'highlights'
+          ? cloudHighlight(prepareHighlight(record, undefined, null))
+          : cloudNote(prepareNote(record, undefined, null));
+        pending.push(saved);
+      } catch (error) {
+        if (!(error instanceof TypeError)) throw error;
+        skipped += 1;
+      }
+    }
+    // A batch fits within Firestore's rule access budget for linked notes.
+    for (let offset = 0; offset < pending.length; offset += 15) {
+      const chunk = pending.slice(offset, offset + 15);
+      const count = await cloudAnnotationTransaction(scope, async ({ get, put }) => {
+        const existing = await Promise.all(chunk.map(record => get(name, record.id)));
+        const missing = chunk.filter((_, index) => !existing[index]);
+        const records = name === 'notes'
+          ? await Promise.all(missing.map(async note => {
+            if (!note.highlightId) return note;
+            const highlight = await get('highlights', note.highlightId);
+            if (highlight?.lessonId === note.lessonId) {
+              return { ...note, sectionId: highlight.segments[0].sectionId };
+            }
+            const { highlightId: _removed, ...detached } = note;
+            return detached;
+          }))
+          : missing;
+        for (const record of records) put(name, record);
+        return records.length;
+      });
+      copied += count;
+      skipped += chunk.length - count;
+    }
+  }
+  return { copied, skipped };
+}
+
 function validProgress(record) {
   return isRecord(record)
     && isId(record.lessonId)
@@ -395,6 +557,9 @@ export function parseBackup(text) {
 }
 
 export async function restoreBackup(backup) {
+  if (await annotationScope()) {
+    throw new Error('ব্রাউজারের ব্যাকআপ ফেরাতে আগে Google অ্যাকাউন্ট থেকে সাইন আউট করো।');
+  }
   const snapshot = structuredClone(backup);
   validateBackup(snapshot);
   await transact(STORES, 'readwrite', (stores) => {

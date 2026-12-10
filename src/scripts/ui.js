@@ -16,6 +16,7 @@ export function announce(message) {
 }
 
 export function errorMessage(error) {
+  if (error?.name === 'CloudStudyInputError') return error.message;
   return error?.name === 'ConflictError'
     ? 'অন্য ট্যাবে তথ্যটি বদলেছে। তোমার লেখা কপি করে পাতা আবার খোলো।'
     : 'সংরক্ষণ করা যায়নি। আবার চেষ্টা করো।';
