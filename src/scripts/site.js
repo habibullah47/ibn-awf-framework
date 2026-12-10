@@ -11,6 +11,32 @@ function preference(key, value) {
   } catch { return null; }
 }
 
+const sidebarToggle = $('[data-sidebar-toggle]');
+
+function showSidebar(expanded) {
+  if (expanded) delete document.documentElement.dataset.sidebar;
+  else document.documentElement.dataset.sidebar = 'collapsed';
+
+  const label = expanded ? 'সাইডবার গুটিয়ে নাও' : 'সাইডবার খোলো';
+  sidebarToggle.setAttribute('aria-expanded', String(expanded));
+  sidebarToggle.setAttribute('aria-label', label);
+  sidebarToggle.title = label;
+}
+
+showSidebar(document.documentElement.dataset.sidebar !== 'collapsed');
+sidebarToggle.hidden = false;
+sidebarToggle.addEventListener('click', () => {
+  const expanded = sidebarToggle.getAttribute('aria-expanded') === 'false';
+  showSidebar(expanded);
+  preference('sidebar', expanded ? 'expanded' : 'collapsed');
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    const saved = preference('sidebar');
+    if (saved) showSidebar(saved === 'expanded');
+  }
+});
+
 function setTheme(value) {
   if (value === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = value;

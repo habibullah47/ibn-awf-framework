@@ -33,12 +33,15 @@ const manifest = lessons.map(({ id, slug, title, summary, contentRevision, secti
       try {
         const saved = localStorage.getItem('ibn-awf:theme');
         if (saved) document.documentElement.dataset.theme = saved;
+        if (localStorage.getItem('ibn-awf:sidebar') === 'collapsed') {
+          document.documentElement.dataset.sidebar = 'collapsed';
+        }
       } catch {}
     </script>
   </head>
   <body data-page={page} data-base={base}>
     <a class="skip" href="#main-content">মূল অংশে যাও</a>
-    <aside class="sidebar">
+    <aside class="sidebar" id="site-sidebar">
       <a class="brand" href={link()} aria-label="The Ibn Awf Framework — আজকের পড়া">
         <span class="brand-icon"><Icon name="book" size={24} /></span>
         <span><span class="brand-title" lang="en">Ibn Awf</span><span class="brand-caption" lang="en">THE FRAMEWORK</span></span>
@@ -60,8 +63,14 @@ const manifest = lessons.map(({ id, slug, title, summary, contentRevision, secti
     <div class="workspace">
       <header class="topbar">
         <a class="mobile-brand" href={link()}><span class="brand-icon"><Icon name="book" size={20} /></span><strong lang="en">Ibn Awf</strong></a>
-        <div class="breadcrumb">
-          {page === 'reader' ? <><a href={link('library')}>পাঠাগার</a><Icon name="chevron" size={15} /><span>{title}</span></> : <span>{title}</span>}
+        <div class="top-leading">
+          <button class="icon-button sidebar-toggle" type="button" data-sidebar-toggle
+            aria-controls="site-sidebar" aria-expanded="true" aria-label="সাইডবার গুটিয়ে নাও" hidden>
+            <Icon name="sidebar" size={20} />
+          </button>
+          <div class="breadcrumb">
+            {page === 'reader' ? <><a href={link('library')}>পাঠাগার</a><Icon name="chevron" size={15} /><span>{title}</span></> : <span>{title}</span>}
+          </div>
         </div>
         <div class="top-actions">
           <a class="icon-button mobile-settings" href={link('guide')} aria-label="ব্যবহারবিধি"><Icon name="help" size={19}/></a>
