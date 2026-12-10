@@ -1,0 +1,116 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validIdentifier(value) {
+      return value is string && value.matches('^[A-Za-z0-9_-]{1,160}$');
+    }
+
+    function validSegment(segment) {
+      let fields = ['sectionId', 'blockId', 'exact', 'prefix', 'suffix', 'start', 'end'];
+      return segment is map
+        && segment.keys().hasAll(fields)
+        && segment.keys().hasOnly(fields)
+        && validIdentifier(segment.sectionId)
+        && validIdentifier(segment.blockId)
+        && segment.exact is string
+        && segment.exact.size() > 0 && segment.exact.size() <= 1200
+        && segment.prefix is string && segment.prefix.size() <= 64
+        && segment.suffix is string && segment.suffix.size() <= 64
+        && segment.start is int && segment.end is int
+        && segment.start >= 0 && segment.end > segment.start && segment.end <= 100000;
+    }
+
+    function validSegments(segments, sectionId) {
+      // Rules cannot iterate a list. Check each slot within the allowed limit.
+      return segments is list && segments.size() > 0 && segments.size() <= 4
+        && validSegment(segments[0]) && segments[0].sectionId == sectionId
+        && (segments.size() < 2 || validSegment(segments[1]))
+        && (segments.size() < 3 || validSegment(segments[2]))
+        && (segments.size() < 4 || validSegment(segments[3]));
+    }
+
+    function validHighlight(data, required) {
+      let fields = required.concat(['segments', 'excerpt', 'color', 'contentRevision']);
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && data.color in ['yellow', 'green', 'blue', 'pink']
+        && data.excerpt is string && data.excerpt.size() > 0 && data.excerpt.size() <= 1200
+        && data.contentRevision is int && data.contentRevision > 0
+        && validSegments(data.segments, data.sectionId);
+    }
+
+    function validNote(data, required) {
+      let fields = required.concat(['title', 'bodyMarkdown']);
+      return data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && data.title is string && data.title.size() <= 120
+        && data.bodyMarkdown is string
+        && data.bodyMarkdown.size() > 0 && data.bodyMarkdown.size() <= 2000;
+    }
+
+    function validAnnotation(data, lessonId, annotationId) {
+      let required = ['kind', 'ownerUid', 'sourceId', 'lessonId', 'sectionId', 'createdAt', 'updatedAt'];
+      return data.keys().hasAll(required)
+        && owns(data.ownerUid)
+        && data.sourceId is string
+        && data.sourceId.matches('^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')
+        && annotationId == data.ownerUid + '_' + data.sourceId
+        && validIdentifier(lessonId) && data.lessonId == lessonId
+        && (data.sectionId == '' || validIdentifier(data.sectionId))
+        && data.createdAt is timestamp && data.updatedAt == request.time
+        && (
+          (data.kind == 'highlight' && validHighlight(data, required))
+          || (data.kind == 'note' && validNote(data, required))
+        );
+    }
+
+    function matchingWriter(lessonId, annotationId) {
+      // Bind a writer's cooldown to exactly one annotation in this commit.
+      let writer = getAfter(/databases/$(database)/documents/communityWriters/$(request.auth.uid)).data;
+      return writer.lessonId == lessonId
+        && writer.annotationId == annotationId
+        && writer.lastPublishedAt == request.time;
+    }
+
+    function matchingAnnotation(lessonId, annotationId, uid) {
+      let annotation = getAfter(/databases/$(database)/documents/communityLessons/$(lessonId)/annotations/$(annotationId)).data;
+      return annotation.ownerUid == uid && annotation.updatedAt == request.time;
+    }
+
+    function validWriter(data, uid) {
+      let fields = ['lessonId', 'annotationId', 'lastPublishedAt'];
+      return owns(uid)
+        && data.keys().hasAll(fields) && data.keys().hasOnly(fields)
+        && validIdentifier(data.lessonId) && validIdentifier(data.annotationId)
+        && data.lastPublishedAt == request.time
+        && matchingAnnotation(data.lessonId, data.annotationId, uid);
+    }
+
+    match /communityLessons/{lessonId}/annotations/{annotationId} {
+      allow get: if true;
+      allow list: if request.query.limit <= 30 && request.query.get('offset', 0) == 0;
+
+      allow create: if validAnnotation(request.resource.data, lessonId, annotationId)
+        && request.resource.data.createdAt == request.time
+        && matchingWriter(lessonId, annotationId);
+
+      allow update: if owns(resource.data.ownerUid)
+        && validAnnotation(request.resource.data, lessonId, annotationId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'sectionId', 'updatedAt', 'segments', 'excerpt', 'color', 'contentRevision', 'title', 'bodyMarkdown'
+        ])
+        && matchingWriter(lessonId, annotationId);
+
+      allow delete: if owns(resource.data.ownerUid);
+    }
+
+    match /communityWriters/{uid} {
+      allow create: if validWriter(request.resource.data, uid);
+      allow update: if validWriter(request.resource.data, uid)
+        && request.time >= resource.data.lastPublishedAt + duration.value(10, 's');
+    }
+  }
+}

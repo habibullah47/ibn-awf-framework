@@ -1,6 +1,8 @@
 import { captureSelection, paintHighlights, resolveHighlight } from './annotations.js';
 import { saveHighlight, toggleBookmark, updateProgress } from './storage.js';
 import { noteEditor } from './notes.js';
+import { publicAnnotationsEnabled, publishPublicAnnotation } from './public-annotations.js';
+import { setupPublicReader } from './public-reader.js';
 import { $, $$, announce, anchor, button, el, errorMessage, lessonById, readComplete } from './ui.js';
 
 export function setupReader(refresh) {
@@ -11,6 +13,8 @@ export function setupReader(refresh) {
   const markRead = $('[data-mark-read]', reader);
   const lessonBookmark = $('[data-reader-bookmark]', reader);
   const palette = $('#highlight-dialog', reader);
+  const closePalette = $('[data-close-dialog]', palette);
+  const shareHighlight = $('[data-publish-highlight]', palette);
   const selectionTools = $('[data-selection-tools]', reader);
   const note = noteEditor(refresh);
   const query = new URL(window.location.href).searchParams;
@@ -23,6 +27,7 @@ export function setupReader(refresh) {
   let paletteSelection;
   let highlightSignature;
   let resolutions;
+  let publicHighlights = [];
   let tracking = false;
   let sectionTimer;
   let pointerSelecting = false;
@@ -96,6 +101,7 @@ export function setupReader(refresh) {
     paletteSelection = { selected, previous };
     $('[data-palette-quote]', palette).textContent = selected.excerpt;
     $('[data-palette-error]', palette).hidden = true;
+    shareHighlight.checked = false;
     for (const choice of $$('[data-palette-color]', palette)) {
       choice.setAttribute('aria-pressed', String(choice.dataset.paletteColor === previous?.color));
     }
@@ -107,8 +113,11 @@ export function setupReader(refresh) {
     const { selected, previous } = paletteSelection;
     const controls = $$('[data-palette-color]', palette);
     for (const choice of controls) choice.disabled = true;
+    shareHighlight.disabled = true;
+    closePalette.disabled = true;
+    $('[data-palette-error]', palette).hidden = true;
     try {
-      await saveHighlight({
+      const saved = await saveHighlight({
         ...previous,
         ...selected,
         id: previous?.id ?? crypto.randomUUID(),
@@ -116,6 +125,18 @@ export function setupReader(refresh) {
         contentRevision: lesson.contentRevision,
         color,
       }, previous?.revision ?? null);
+      paletteSelection.previous = saved;
+      if (publicAnnotationsEnabled && shareHighlight.checked) {
+        await refresh();
+        try {
+          await publishPublicAnnotation('highlight', saved);
+        } catch (error) {
+          const status = $('[data-palette-error]', palette);
+          status.textContent = `হাইলাইট ব্যক্তিগতভাবে সেভ হয়েছে। ${error.message}`;
+          status.hidden = false;
+          return;
+        }
+      }
       selection = undefined;
       window.getSelection()?.removeAllRanges();
       palette.close();
@@ -127,13 +148,18 @@ export function setupReader(refresh) {
         $('[data-reattach-notice]', reader)?.remove();
       }
       await refresh();
-      announce(previous ? 'হাইলাইট আপডেট হয়েছে।' : 'হাইলাইট ও বুকমার্ক সংরক্ষিত হয়েছে।');
+      announce(shareHighlight.checked ? 'হাইলাইট সবার জন্য প্রকাশিত হয়েছে।'
+        : previous ? 'হাইলাইট আপডেট হয়েছে।' : 'হাইলাইট ও বুকমার্ক সংরক্ষিত হয়েছে।');
     } catch (error) {
       const status = $('[data-palette-error]', palette);
       status.textContent = errorMessage(error);
       status.hidden = false;
     }
-    finally { for (const choice of controls) choice.disabled = false; }
+    finally {
+      shareHighlight.disabled = false;
+      closePalette.disabled = false;
+      for (const choice of controls) choice.disabled = false;
+    }
   }
 
   function updateSelection() {
@@ -193,7 +219,10 @@ export function setupReader(refresh) {
   for (const choice of $$('[data-palette-color]', palette)) {
     choice.addEventListener('click', () => { void commitHighlight(choice.dataset.paletteColor); });
   }
-  $('[data-close-dialog]', palette).addEventListener('click', () => palette.close());
+  closePalette.addEventListener('click', () => palette.close());
+  palette.addEventListener('cancel', event => {
+    if (closePalette.disabled) event.preventDefault();
+  });
   lessonBookmark.addEventListener('click', () => { void bookmark(); });
   markRead.addEventListener('click', async () => {
     markRead.disabled = true;
@@ -280,11 +309,7 @@ export function setupReader(refresh) {
       node.textContent = marked.has(id) ? 'বুকমার্ক করা' : 'সেকশন বুকমার্ক';
     }
     const highlights = state.highlights.filter(item => item.lessonId === lesson.id);
-    const signature = highlights.map(item => `${item.id}:${item.revision}:${item.updatedAt}`).join('|');
-    if (signature !== highlightSignature) {
-      resolutions = paintHighlights(article, highlights, lesson.contentRevision);
-      highlightSignature = signature;
-    }
+    paintVisibleHighlights(highlights);
     if (!fresh) return;
     if (reattachId && highlights.some(item => item.id === reattachId)) {
       const message = el('p', 'notice', 'নতুন অংশ নির্বাচন করে হাইলাইটের রং বেছে নাও। ');
@@ -314,5 +339,26 @@ export function setupReader(refresh) {
   window.addEventListener('hashchange', () => {
     if (state) storeSection(followLocation(false));
   });
+
+  function paintVisibleHighlights(local) {
+    const localIds = new Set(local.map(item => item.id));
+    const visible = [...publicHighlights.filter(item => !localIds.has(item.sourceId)), ...local];
+    const signature = visible.map(item => `${item.id}:${item.revision}:${item.updatedAt}`).join('|');
+    if (signature === highlightSignature) return;
+    resolutions = paintHighlights(article, visible, lesson.contentRevision);
+    highlightSignature = signature;
+  }
+
+  if (publicAnnotationsEnabled) {
+    $('[data-public-highlight-option]', palette).hidden = false;
+    $('[data-public-reader-link]', reader).hidden = false;
+    setupPublicReader({
+      lesson, article, reader,
+      onHighlights(items) {
+        publicHighlights = items;
+        paintVisibleHighlights(state?.highlights.filter(item => item.lessonId === lesson.id) ?? []);
+      },
+    });
+  }
   return render;
 }

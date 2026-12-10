@@ -2,6 +2,7 @@
 import Shell from '../../layouts/Shell.astro';
 import Icon from '../../components/Icon.astro';
 import NoteDialog from '../../components/NoteDialog.astro';
+import PublicAnnotations from '../../components/PublicAnnotations.astro';
 import { getLessons, renderLesson, sitePath } from '../../lib/lessons';
 export async function getStaticPaths() {
   const lessons = await getLessons();
@@ -34,6 +35,7 @@ const colors = [
         <button class="button neutral" type="button" data-open-palette><Icon name="marker" size={18}/>হাইলাইট</button>
         <button class="button neutral" type="button" data-reader-bookmark aria-pressed="false"><Icon name="bookmark" size={18}/><span data-bookmark-label>বুকমার্ক</span></button>
         <button class="button neutral" type="button" data-reader-note><Icon name="note" size={18}/>নোট যোগ</button>
+        <a class="button neutral" href="#public-annotations" data-public-reader-link hidden>পাঠকদের হাইলাইট ও নোট</a>
       </div>
       <article data-reader-body>
         <Content />
@@ -42,6 +44,7 @@ const colors = [
         <button class="button primary" type="button" data-mark-read data-personal hidden aria-pressed="false"><Icon name="check" size={18}/><span data-read-label>পড়া শেষ</span></button>
         <p data-reader-progress></p>
       </div>
+      <PublicAnnotations />
       <nav class="lesson-pager" aria-label="আগের ও পরের পাঠ">
         {prev && <a href={sitePath(`learn/${prev.slug}/`)}><span>আগের পাঠ</span><strong>{prev.title}</strong></a>}
         {next && <a href={sitePath(`learn/${next.slug}/`)}><span>পরের পাঠ</span><strong>{next.title}</strong></a>}
@@ -61,6 +64,10 @@ const colors = [
     <dialog class="study-dialog" id="highlight-dialog" aria-labelledby="palette-title">
       <div class="dialog-heading"><h2 id="palette-title">হাইলাইটের রং</h2><button type="button" class="icon-button" data-close-dialog aria-label="বন্ধ করো"><Icon name="close" /></button></div>
       <p class="selection-quote" data-palette-quote></p>
+      <label class="publish-option" data-public-highlight-option hidden>
+        <input type="checkbox" data-publish-highlight />
+        <span>হাইলাইটটি সবার জন্যও প্রকাশ করো</span>
+      </label>
       <div class="palette" role="group" aria-label="হাইলাইটের রং">
         {colors.map(color => <button type="button" class="swatch" data-palette-color={color.id} aria-pressed="false"><span class="swatch-dot" data-color={color.id}></span>{color.title}</button>)}
       </div>

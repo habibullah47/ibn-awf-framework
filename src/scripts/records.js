@@ -1,5 +1,6 @@
 import { deleteBookmark, deleteHighlight, deleteNote, saveHighlight } from './storage.js';
 import { resolveHighlight } from './annotations.js';
+import { publicAnnotationsEnabled, publishPublicAnnotation } from './public-annotations.js';
 import { noteEditor } from './notes.js';
 import {
   $, anchor, announce, button, colors, contextLabel, download, el, errorMessage,
@@ -96,6 +97,18 @@ export function setupSaved(refresh) {
         });
         colorLabel.append(colorSelect);
         actions.append(colorLabel);
+        if (publicAnnotationsEnabled && lesson) {
+          const publish = button('সবার জন্য প্রকাশ', async () => {
+            if (!window.confirm('বইয়ের যেকোনো পাঠক এই হাইলাইটটি দেখতে পারবে। প্রকাশ করবে?')) return;
+            publish.disabled = true;
+            try {
+              await publishPublicAnnotation('highlight', item);
+              announce('হাইলাইট সবার জন্য প্রকাশিত হয়েছে।');
+            } catch (error) { announce(error.message); }
+            finally { publish.disabled = false; }
+          });
+          actions.append(publish);
+        }
         if (link) actions.append(anchor('নোট যোগ', `${link.split('#')[0]}?note=${encodeURIComponent(item.id)}#${link.split('#')[1]}`, 'button neutral'));
       }
       actions.append(button('সরাও', () => {

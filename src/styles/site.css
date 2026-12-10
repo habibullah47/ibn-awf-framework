@@ -257,6 +257,8 @@ select { appearance: none; min-height: 2.7rem; max-width: 100%; border: 1px soli
 .selection-quote { color: var(--muted); display: block; max-height: 9rem; overflow: auto; padding: .65rem .8rem; background: var(--subtle); border-radius: .55rem; overflow-wrap: anywhere; }
 .palette { margin-top: .9rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
 .palette-status { margin: .7rem 0 0; }
+.publish-option { display: flex; align-items: center; gap: .5rem; margin-top: .8rem; font-size: .9rem; }
+.publish-option input { accent-color: #205340; width: 1.05rem; height: 1.05rem; flex: 0 0 auto; }
 .swatch { display: grid; justify-items: center; gap: .3rem; border-radius: .5rem; border: 1px solid var(--line); background: var(--surface); padding: .4rem .15rem; font-size: .84rem; }
 .swatch:hover, .swatch[aria-pressed="true"] { border-color: var(--green); background: var(--green-soft); }
 .swatch-dot { display: block; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: var(--ink-highlight); border: 1px solid #4c5d4c80; }

@@ -1,4 +1,5 @@
 import { saveNote } from './storage.js';
+import { publicAnnotationsEnabled, publishPublicAnnotation } from './public-annotations.js';
 import { $, announce, contextLabel, errorMessage } from './ui.js';
 
 export function noteEditor(refresh) {
@@ -10,10 +11,12 @@ export function noteEditor(refresh) {
   const status = $('[data-note-status]', dialog);
   const copy = $('[data-note-copy]', dialog);
   const save = $('button[type="submit"]', dialog);
+  const publish = $('[data-publish-note]', dialog);
   let original;
   let pending;
   let timer;
   let changed;
+  let publishing = false;
 
   function open(record, selectedText = '') {
     original = { ...record, id: record.id ?? crypto.randomUUID() };
@@ -60,11 +63,36 @@ export function noteEditor(refresh) {
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (publishing) return;
     if (await commit()) {
       dialog.close();
       announce('নোট সংরক্ষিত হয়েছে।');
     }
   });
+  if (publicAnnotationsEnabled) {
+    publish.hidden = false;
+    publish.addEventListener('click', async () => {
+      if (!form.reportValidity() || !window.confirm('বইয়ের যেকোনো পাঠক এই নোটটি দেখতে পারবে। প্রকাশ করবে?')) return;
+      publishing = true;
+      publish.disabled = true;
+      title.readOnly = true;
+      body.readOnly = true;
+      try {
+        if (!await commit()) return;
+        status.textContent = 'প্রকাশ হচ্ছে…';
+        await publishPublicAnnotation('note', original);
+        dialog.close();
+        announce('নোট সবার জন্য প্রকাশিত হয়েছে।');
+      } catch (error) {
+        status.textContent = `নোট ব্যক্তিগতভাবে সেভ হয়েছে। ${error.message}`;
+      } finally {
+        publishing = false;
+        publish.disabled = false;
+        title.readOnly = false;
+        body.readOnly = false;
+      }
+    });
+  }
   form.addEventListener('input', () => {
     changed = true;
     clearTimeout(timer);
@@ -86,6 +114,10 @@ export function noteEditor(refresh) {
   }
 
   function requestClose(event) {
+    if (publishing) {
+      event.preventDefault();
+      return;
+    }
     if (copy.hidden) void close(event);
     else {
       event.preventDefault();

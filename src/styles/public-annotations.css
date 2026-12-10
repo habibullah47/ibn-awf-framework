@@ -1,0 +1,13 @@
+.public-annotations {
+  margin-block: 1.5rem;
+  scroll-margin-top: 5.25rem;
+  min-width: 0;
+}
+.public-annotations h2 { font-size: 1.35rem; }
+.public-annotations [data-public-status]:not(:empty) { margin-top: .45rem; }
+.public-record-list:empty { margin-top: 0; }
+.public-record-heading { justify-content: flex-start; }
+.public-record-heading time { margin-inline-start: auto; }
+.public-record h3, .public-record p { overflow-wrap: anywhere; }
+.public-annotations-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.public-annotations-actions:has(button:not([hidden])) { margin-top: .8rem; }
