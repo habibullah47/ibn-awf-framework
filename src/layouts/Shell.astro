@@ -1,0 +1,92 @@
+---
+import type { Lesson } from '../lib/lessons';
+interface Props { title: string; page: string; lessons?: Lesson[] }
+import Icon from '../components/Icon.astro';
+import '../styles/site.css';
+const { title, page, lessons = [] } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const link = (route = '') => `${base}/${route ? `${route}/` : ''}`;
+const primary = [
+  { page: 'today', title: 'আজকের পড়া', icon: 'today', href: link() },
+  { page: 'library', title: 'পাঠাগার', icon: 'library', href: link('library') },
+  { page: 'saved', title: 'সেভ করা অংশ', icon: 'bookmark', href: link('saved') },
+  { page: 'notes', title: 'আমার নোট', icon: 'note', href: link('notes') },
+];
+const secondary = [
+  { page: 'guide', title: 'ব্যবহারবিধি', icon: 'help', href: link('guide') },
+  { page: 'settings', title: 'সেটিংস', icon: 'settings', href: link('settings') },
+];
+const manifest = lessons.map(({ id, slug, title, summary, contentRevision, sections = [] }) => ({
+  id, title, summary, contentRevision, sections, href: link(`learn/${slug}`),
+}));
+---
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="বাংলায় ব্যবসা শেখার জন্য The Ibn Awf Framework-এর ব্যক্তিগত স্টাডি ডেস্ক।" />
+    <title>{title} · The Ibn Awf Framework</title>
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('ibn-awf:theme');
+        if (saved) document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
+  </head>
+  <body data-page={page} data-base={base}>
+    <a class="skip" href="#main-content">মূল অংশে যাও</a>
+    <aside class="sidebar">
+      <a class="brand" href={link()} aria-label="The Ibn Awf Framework — আজকের পড়া">
+        <span class="brand-icon"><Icon name="book" size={24} /></span>
+        <span><span class="brand-title" lang="en">Ibn Awf</span><span class="brand-caption" lang="en">THE FRAMEWORK</span></span>
+      </a>
+      <nav class="main-nav" aria-label="মূল নেভিগেশন">
+        {primary.map(item => (
+          <a href={item.href} aria-current={page === item.page ? 'page' : undefined} class:list={[{ current: page === item.page || page === 'reader' && item.page === 'library' }]}><Icon name={item.icon} /><span>{item.title}</span></a>
+        ))}
+      </nav>
+      <div class="sidebar-bottom">
+        <nav class="main-nav" aria-label="সহায়তা ও সেটিংস">
+          {secondary.map(item => (
+            <a href={item.href} aria-current={page === item.page ? 'page' : undefined} class:list={[{ current: page === item.page }]}><Icon name={item.icon} /><span>{item.title}</span></a>
+          ))}
+        </nav>
+        <div class="local-label"><Icon name="device" size={17}/><span>এই ব্রাউজারে সংরক্ষিত</span></div>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <a class="mobile-brand" href={link()}><span class="brand-icon"><Icon name="book" size={20} /></span><strong lang="en">Ibn Awf</strong></a>
+        <div class="breadcrumb">
+          {page === 'reader' ? <><a href={link('library')}>পাঠাগার</a><Icon name="chevron" size={15} /><span>{title}</span></> : <span>{title}</span>}
+        </div>
+        <div class="top-actions">
+          <a class="icon-button mobile-settings" href={link('guide')} aria-label="ব্যবহারবিধি"><Icon name="help" size={19}/></a>
+          <a class="icon-button mobile-settings" href={link('settings')} aria-label="সেটিংস"><Icon name="settings" size={19}/></a>
+          <button class="icon-button" type="button" data-theme-toggle aria-label="থিম বদলাও" hidden>
+            <span class="theme-sun"><Icon name="sun" size={19} /></span>
+            <span class="theme-moon"><Icon name="moon" size={19} /></span>
+          </button>
+        </div>
+      </header>
+      <nav class="mobile-nav" aria-label="মূল নেভিগেশন">
+        {primary.map(item => (
+          <a href={item.href} aria-current={page === item.page ? 'page' : undefined} class:list={[{ current: page === item.page || page === 'reader' && item.page === 'library' }]}><Icon name={item.icon} size={17} /><span>{item.title}</span></a>
+        ))}
+      </nav>
+      <main id="main-content" class:list={['content', { 'reader-content': page === 'reader' }]}>
+        <noscript><p class="notice">ব্যক্তিগত স্টাডি ফিচার চালাতে JavaScript চালু করো।</p></noscript>
+        <p class="notice" data-storage-error hidden></p>
+        <slot />
+      </main>
+    </div>
+    <div class="toast" data-status role="status" aria-live="polite" aria-atomic="true"></div>
+    <script id="lesson-manifest" type="application/json" set:html={JSON.stringify(manifest).replaceAll('<', '\\u003c')} />
+    <script>
+      import '../scripts/site.js';
+    </script>
+  </body>
+</html>

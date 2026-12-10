@@ -1,0 +1,8 @@
+---
+import Shell from '../layouts/Shell.astro';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Shell title="পাতা খুঁজে পাওয়া যায়নি" page="404">
+  <div class="page-heading"><div><h1>পাতা খুঁজে পাওয়া যায়নি</h1><p>পাঠাগার থেকে একটি পাঠ বেছে নাও।</p></div></div>
+  <a class="button primary" href={`${base}/library/`}>পাঠাগারে যাও</a>
+</Shell>

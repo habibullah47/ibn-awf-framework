@@ -1,0 +1,10 @@
+.astro/
+.pnpm-store/
+node_modules/
+dist/
+.env*
+.DS_Store
+ibn-awf-backup-*.json
+ibn-awf-mentor-*.json
+playwright-report/
+test-results/

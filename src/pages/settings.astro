@@ -1,0 +1,29 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Icon from '../components/Icon.astro';
+import { getLessons } from '../lib/lessons';
+const lessons = await getLessons();
+---
+<Shell title="সেটিংস" page="settings" lessons={lessons}>
+  <div class="page-heading"><div><h1>সেটিংস</h1><p>পড়ার চেহারা বদলাও ও ব্যক্তিগত স্টাডি ডেটার ব্যাকআপ রাখো।</p></div></div>
+  <div class="settings-grid">
+    <section class="surface"><h2>পড়ার চেহারা</h2>
+      <div class="field-row"><label for="theme-select">থিম</label><select id="theme-select" data-theme-select disabled><option value="system">ডিভাইসের সেটিংস</option><option value="light">হালকা</option><option value="dark">গাঢ়</option></select></div>
+      <div class="field-row"><label for="size-select">পাঠের লেখার আকার</label><select id="size-select" data-reader-size disabled><option value="regular">স্বাভাবিক</option><option value="large">বড়</option><option value="largest">আরও বড়</option></select></div>
+    </section>
+    <section class="surface"><h2>ব্যাকআপ ও পুনরুদ্ধার</h2><p>হাইলাইট, বুকমার্ক, নোট ও অগ্রগতি এই ব্রাউজারে থাকে। অন্য ব্রাউজারে নিতে JSON ব্যাকআপ ব্যবহার করো।</p>
+      <div class="dialog-actions left" data-personal hidden>
+        <button type="button" class="button primary" data-backup-download><Icon name="download" size={18} />ব্যাকআপ ডাউনলোড</button>
+        <label class="button neutral upload-button">ব্যাকআপ বেছে নাও<input type="file" accept=".json,application/json" data-backup-file /></label>
+      </div>
+      <p data-backup-error class="notice" hidden></p>
+    </section>
+  </div>
+  <dialog class="study-dialog" id="restore-dialog" aria-labelledby="restore-title">
+    <div class="dialog-heading"><h2 id="restore-title">ব্যাকআপ পুনরুদ্ধার</h2><button type="button" class="icon-button" data-close-dialog aria-label="বন্ধ করো"><Icon name="close" /></button></div>
+    <p>নিশ্চিত করলে এই ব্রাউজারের স্টাডি ডেটা ব্যাকআপের ডেটা দিয়ে প্রতিস্থাপিত হবে।</p>
+    <div data-restore-counts></div>
+    <p data-restore-error class="notice" role="status" hidden></p>
+    <div class="dialog-actions"><button type="button" class="button neutral" data-backup-download>বর্তমান ব্যাকআপ নাও</button><button type="button" class="button primary" data-restore-confirm>প্রতিস্থাপন করো</button></div>
+  </dialog>
+</Shell>

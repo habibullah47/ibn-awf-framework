@@ -1,0 +1,14 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Icon from '../components/Icon.astro';
+import NoteDialog from '../components/NoteDialog.astro';
+import { getLessons } from '../lib/lessons';
+const lessons = await getLessons();
+---
+<Shell title="আমার নোট" page="notes" lessons={lessons}>
+  <div class="page-heading"><div><h1>আমার নোট</h1><p>পাঠের পাশে লেখা নিজের ভাবনা খুঁজে বের করো ও সম্পাদনা করো।</p></div><button type="button" class="button neutral" data-notes-export data-personal hidden><Icon name="download" size={18}/>Markdown ডাউনলোড</button></div>
+  <label class="search-field" data-personal hidden><Icon name="search" /><input type="search" data-notes-search aria-label="নোট খোঁজো" placeholder="নোট খোঁজো" /></label>
+  <div class="record-list" data-notes-list aria-live="polite"></div>
+  <p data-note-message class="notice" hidden></p>
+  <NoteDialog />
+</Shell>

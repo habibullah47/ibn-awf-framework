@@ -1,0 +1,15 @@
+---
+import Shell from '../layouts/Shell.astro';
+import LessonCards from '../components/LessonCards.astro';
+import Icon from '../components/Icon.astro';
+import { getLessons } from '../lib/lessons';
+const lessons = await getLessons();
+---
+<Shell title="পাঠাগার" page="library" lessons={lessons}>
+  <div class="page-heading"><div><h1>পাঠাগার</h1><p>পড়া শুরু করতে একটি নমুনা পাঠ বেছে নাও।</p></div></div>
+  <label class="search-field" hidden data-library-search><Icon name="search" /><input type="search" aria-label="পাঠ খোঁজো" placeholder="পাঠ খোঁজো" /></label>
+  <div class="dashboard-section">
+    <LessonCards lessons={lessons} />
+    <p data-library-empty class="empty-panel" hidden>এই খোঁজের সঙ্গে কোনো পাঠ মেলেনি।</p>
+  </div>
+</Shell>

@@ -1,0 +1,9 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Dashboard from '../components/Dashboard.astro';
+import { getLessons } from '../lib/lessons';
+const lessons = await getLessons();
+---
+<Shell title="স্টাডি ডেস্ক" page="today" lessons={lessons}>
+  <Dashboard lessons={lessons} />
+</Shell>

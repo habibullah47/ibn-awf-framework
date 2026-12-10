@@ -1,0 +1,52 @@
+---
+import type { Lesson } from '../lib/lessons';
+interface Props { lessons: Lesson[] }
+import Icon from './Icon.astro';
+import LessonCards from './LessonCards.astro';
+const { lessons } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const first = lessons[0];
+const bn = new Intl.NumberFormat('bn-BD');
+const zero = bn.format(0);
+---
+<div class="page-heading dashboard-heading">
+  <div>
+    <h1>আজকের পড়াশোনা</h1>
+    <p>পাঠ পড়ো, গুরুত্বপূর্ণ অংশ চিহ্নিত করো, আর নিজের অগ্রগতি দেখো।</p>
+  </div>
+  <span class="today-date" data-date hidden></span>
+</div>
+
+<section class="hero" aria-labelledby="hero-title">
+  <img class="hero-image" src={`${base}/images/study-books.jpg`} alt="" width="960" height="640" fetchpriority="high" />
+  <div class="hero-copy">
+    <span class="hero-label"><Icon name="book" size={16} /><span data-continue-label>নমুনা পাঠ</span></span>
+    <h2 id="hero-title" data-continue-title>{first?.title ?? 'পাঠাগার'}</h2>
+    <p data-continue-summary>{first?.summary ?? 'পাঠ যোগ হলে এখানে দেখা যাবে।'}</p>
+    <a class="button gold" data-continue-link href={first ? `${base}/learn/${first.slug}/` : `${base}/library/`}>পড়া শুরু করো</a>
+  </div>
+</section>
+
+<section class="dashboard-section" aria-labelledby="progress-title">
+  <div class="section-heading"><h2 id="progress-title">তোমার অগ্রগতি</h2><p data-progress-percent></p></div>
+  <div class="stat-grid">
+    <div class="stat-card">
+      <span class="tile-icon mint"><Icon name="progress" size={22}/></span>
+      <div><p>পড়া শেষ</p><strong><span data-read-count>{zero}</span><span class="stat-total"> / {bn.format(lessons.length)}</span></strong></div>
+      <progress class="reading-meter" data-reading-meter value="0" max={Math.max(1, lessons.length)} aria-label="পড়া শেষের অগ্রগতি"></progress>
+    </div>
+    <a class="stat-card" href={`${base}/saved/`}>
+      <span class="tile-icon sand"><Icon name="bookmark" size={22}/></span>
+      <div><p>সেভ করা অংশ</p><strong data-saved-count>{zero}</strong></div>
+    </a>
+    <a class="stat-card" href={`${base}/notes/`}>
+      <span class="tile-icon lavender"><Icon name="note" size={22}/></span>
+      <div><p>আমার নোট</p><strong data-note-count>{zero}</strong></div>
+    </a>
+  </div>
+</section>
+
+<section class="dashboard-section" aria-labelledby="lessons-title">
+  <div class="section-heading"><h2 id="lessons-title">নমুনা পাঠ</h2><a class="text-link" href={`${base}/library/`}>সব পাঠ দেখো</a></div>
+  <LessonCards lessons={lessons} />
+</section>

@@ -1,0 +1,13 @@
+---
+import Icon from './Icon.astro';
+---
+  <dialog class="study-dialog" id="note-dialog" aria-labelledby="note-dialog-title">
+    <form data-note-form>
+      <div class="dialog-heading"><h2 id="note-dialog-title">আমার নোট</h2><button type="button" class="icon-button" data-close-dialog aria-label="বন্ধ করো"><Icon name="close" /></button></div>
+      <p data-note-context class="muted"></p>
+      <label>শিরোনাম <input data-note-title maxlength="160" placeholder="শিরোনাম (ঐচ্ছিক)" /></label>
+      <label>তোমার নোট <textarea data-note-body rows="7" maxlength="40000" required placeholder="এখানে লেখো…"></textarea></label>
+      <p class="note-save-status" data-note-status role="status"></p>
+      <div class="dialog-actions"><button type="button" class="button neutral" data-note-copy hidden>লেখা কপি করো</button><button type="submit" class="button primary">সংরক্ষণ করো</button></div>
+    </form>
+  </dialog>

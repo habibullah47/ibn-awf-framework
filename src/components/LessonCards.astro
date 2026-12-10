@@ -1,0 +1,21 @@
+---
+import type { Lesson } from '../lib/lessons';
+interface Props { lessons: Lesson[] }
+import Icon from './Icon.astro';
+const { lessons } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const bn = new Intl.NumberFormat('bn-BD');
+---
+<div class="lesson-grid">
+  {lessons.map((lesson, index) => (
+    <article class="lesson-card" data-library-card data-search={`${lesson.title} ${lesson.summary} ${lesson.category} ${lesson.slug} ${lesson.tags.join(' ')}`}>
+      <span class:list={['tile-icon', index % 2 === 0 ? 'mint' : 'sand']}><Icon name={index % 2 === 0 ? 'compass' : 'flask'} size={23}/></span>
+      <div class="lesson-card-text">
+        <p class="lesson-meta">{lesson.category}</p>
+        <h3><a href={`${base}/learn/${lesson.slug}/`}>{lesson.title}</a></h3>
+        <p class="description">{lesson.summary}</p>
+        <div class="lesson-foot"><span><Icon name="clock" size={16} />{bn.format(lesson.estimatedMinutes)} মিনিট</span><span class="reading-status" data-reading-status={lesson.id}></span></div>
+      </div>
+    </article>
+  ))}
+</div>

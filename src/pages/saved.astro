@@ -1,0 +1,15 @@
+---
+import Shell from '../layouts/Shell.astro';
+import Icon from '../components/Icon.astro';
+import { getLessons } from '../lib/lessons';
+const lessons = await getLessons();
+---
+<Shell title="সেভ করা অংশ" page="saved" lessons={lessons}>
+  <div class="page-heading"><div><h1>সেভ করা অংশ</h1><p>হাইলাইট বা বুকমার্ক খুলে সরাসরি পাঠের সেই জায়গায় ফিরে যাও।</p></div></div>
+  <div class="filters" data-personal hidden>
+    <label class="search-field"><Icon name="search" /><input type="search" data-saved-search aria-label="সেভ করা অংশ খোঁজো" placeholder="শিরোনাম বা লেখা খোঁজো" /></label>
+    <label class="select-field"><span class="sr-only">ধরন</span><select data-saved-type><option value="all">সব ধরনের</option><option value="highlight">শুধু হাইলাইট</option><option value="bookmark">শুধু বুকমার্ক</option></select></label>
+    <label class="select-field"><span class="sr-only">সাজানোর ক্রম</span><select data-saved-sort><option value="new">নতুন আগে</option><option value="old">পুরোনো আগে</option></select></label>
+  </div>
+  <div class="record-list" data-saved-list aria-live="polite"></div>
+</Shell>
