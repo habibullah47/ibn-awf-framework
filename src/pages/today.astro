@@ -2,8 +2,11 @@
 import Shell from '../layouts/Shell.astro';
 import Dashboard from '../components/Dashboard.astro';
 import { getLessons } from '../lib/lessons';
+import { studyCurriculum } from '../lib/study-content.mjs';
+
 const lessons = await getLessons();
+const curriculum = studyCurriculum(lessons);
 ---
-<Shell title="স্টাডি ডেস্ক" page="today" lessons={lessons}>
-  <Dashboard lessons={lessons} />
+<Shell title="আজকের পড়া" page="today" lessons={lessons}>
+  <Dashboard curriculum={curriculum} />
 </Shell>

@@ -8,6 +8,11 @@ category: ব্যবসার ভিত্তি
 estimatedMinutes: 7
 order: 1
 contentRevision: 1
+curriculumSubjectId: V02.S04
+part: part-1
+primaryAxisId: foundation
+secondaryAxisIds: [market, finance]
+required: true
 status: published
 tags: [পরীক্ষা, খরচ, pilot, metrics]
 sections:

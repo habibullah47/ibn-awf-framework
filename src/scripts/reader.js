@@ -85,6 +85,9 @@ export function setupReader(refresh) {
     const add = button('সেকশন নোট', () => addNote(sectionId));
     add.setAttribute('aria-label', `${heading.textContent} — সেকশন নোট`);
     actions.append(save, add);
+    for (const recall of $$('[data-recall-section]', reader)) {
+      if (recall.dataset.recallSection === sectionId) actions.append(recall.content.cloneNode(true));
+    }
     heading.after(actions);
     sectionButtons.set(sectionId, save);
   }

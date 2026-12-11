@@ -1,9 +1,39 @@
 ---
 import Shell from '../layouts/Shell.astro';
-import Dashboard from '../components/Dashboard.astro';
-import { getLessons } from '../lib/lessons';
+import Icon from '../components/Icon.astro';
+import { getLessons, sitePath } from '../lib/lessons';
+import '../styles/dashboard.css';
+
 const lessons = await getLessons();
+const first = lessons[0];
+const bn = new Intl.NumberFormat('bn-BD');
 ---
-<Shell title="স্টাডি ডেস্ক" page="today" lessons={lessons}>
-  <Dashboard lessons={lessons} />
+<Shell title="স্টাডি ডেস্ক" page="home" lessons={lessons}>
+  <div data-study-home>
+    <header class="page-heading">
+      <div>
+        <h1>স্টাডি ডেস্ক</h1>
+        <p>ব্যবসা শেখার পাঠ, অনুশীলন ও নিজের অগ্রগতি।</p>
+      </div>
+    </header>
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-image" src={sitePath('images/study-books.jpg')} alt="" width="960" height="640" fetchpriority="high" />
+      <div class="hero-copy">
+        <span class="hero-label"><Icon name="book" size={16} /><span data-continue-label>{first ? 'প্রথম পাঠ' : 'পাঠাগার'}</span></span>
+        <h2 id="hero-title" data-continue-title>{first?.title ?? 'পাঠাগার'}</h2>
+        <p data-continue-summary>{first?.summary ?? 'পাঠ যোগ হলে এখানে দেখা যাবে।'}</p>
+        <div class="study-home-buttons">
+          <a class="button gold" data-continue-link href={first ? sitePath(`learn/${first.slug}/`) : sitePath('library/')}>{first ? 'পড়া শুরু করো' : 'পাঠাগার খোলো'}</a>
+          <a class="button study-home-today" href={sitePath('today/')}>আজকের পড়া <Icon name="chevron" size={16}/></a>
+        </div>
+      </div>
+    </section>
+    <nav class="study-home-links" aria-label="স্টাডি তথ্য ও পাঠাগার">
+      <a href={sitePath('library/')}><Icon name="library" size={18}/> পাঠাগার</a>
+      <span data-personal hidden>পড়া শেষ <strong data-read-count>{bn.format(0)}</strong></span>
+      <a href={sitePath('saved/')}><Icon name="bookmark" size={18}/> সেভ করা অংশ <strong data-saved-count data-personal hidden>{bn.format(0)}</strong></a>
+      <a href={sitePath('notes/')}><Icon name="note" size={18}/> আমার নোট <strong data-note-count data-personal hidden>{bn.format(0)}</strong></a>
+    </nav>
+    <a class="text-link study-home-bookmark" data-study-bookmark hidden></a>
+  </div>
 </Shell>

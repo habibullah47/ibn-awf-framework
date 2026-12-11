@@ -3,8 +3,8 @@ import Icon from './Icon.astro';
 import { bookPath, volumePath, type Book } from '../lib/lessons';
 import '../styles/catalog.css';
 
-interface Props { books: Book[] }
-const { books } = Astro.props;
+interface Props { books: Book[]; allowSelection?: boolean }
+const { books, allowSelection = false } = Astro.props;
 const bn = new Intl.NumberFormat('bn-BD');
 ---
 <div class="catalog-grid">
@@ -19,10 +19,16 @@ const bn = new Intl.NumberFormat('bn-BD');
       </div>
       <ol class="catalog-volume-links" aria-label={`${book.title} বইয়ের ভলিউম`}>
         {book.volumes.map(volume => (
-          <li><a href={volumePath(book, volume)}>
-            <span><span class="catalog-label">ভলিউম {bn.format(volume.order)}</span> {volume.title}</span>
-            <Icon name="chevron" size={16} />
-          </a></li>
+          <li>
+            <a href={volumePath(book, volume)}>
+              <span><span class="catalog-label">ভলিউম {bn.format(volume.order)}</span> {volume.title}</span>
+              <Icon name="chevron" size={16} />
+            </a>
+            {allowSelection && volume.lessons.some(lesson => lesson.status === 'published') && (
+              <button type="button" class="button neutral catalog-volume-pick" data-study-volume-id={volume.id}
+                aria-pressed="false" aria-label={`আমার ভলিউমে ${volume.title}`} hidden><span data-study-volume-label>আমার ভলিউমে যোগ করো</span></button>
+            )}
+          </li>
         ))}
       </ol>
     </article>

@@ -45,4 +45,6 @@
   margin-inline-end: .35rem;
 }
 .catalog-page .page-heading .catalog-label { margin: 0 0 .22rem; }
+.catalog-volume-pick { margin: 0 .3rem .65rem; }
+.catalog-volume-pick[aria-pressed="true"] { background: var(--green-soft); border-color: var(--green); }
 .reader-meta .reader-volume-link { color: var(--green); }

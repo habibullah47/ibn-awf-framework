@@ -39,6 +39,14 @@ Keep each `sections` entry in the same order as its level-two heading. Place the
 
 Keep chapter, section and block IDs unchanged when revising a chapter so saved highlights and notes can locate the source passage. Keep published slugs stable so links continue to work. Increment `contentRevision` when the reader text changes. If a block ID must change, preserve its old ID as an alias, as in `<!-- block: new-passage aliases: original-passage -->`. Use app-relative Markdown links beginning with `/learn/` for other chapters. The build prefixes those links with the Pages base path. Use `<span lang="ar" dir="rtl">…</span>` for Arabic inline text.
 
+## Add an assessment
+
+Set the published chapter’s `part` (such as `part-1`), `curriculumSubjectId` (such as `V02.S02`), and `primaryAxisId` from `src/content/study-axes.json`. Use `secondaryAxisIds` for additional subject tags and `required: false` for optional reading.
+
+In `src/content/study-assessments.json`, use the customer problem chapter as the sample for outcomes, quiz items, applied cases, retests, the delayed transfer case, and recall cards. Link each outcome to one axis and a stable section ID. Declare the evidence needed for the outcome, with weights that sum to 1. Rubric criteria are bound to outcomes and have four scoring anchors. Increment the versions of changed assessments, rubrics, scoring policies, or recall prompts when old results cannot be compared with the new version.
+
+The dashboard tracks explicit reading completion, completed evidence coverage, and demonstrated skill separately. Local JSON backup includes these records along with volume selection and review history. The browser stores learner attempts and self-scored work. The published assessment JSON contains example prompts, answer keys, and rubrics for the self-study flow.
+
 ## Publish to GitHub Pages
 
 1. Use the contents of `website/` as the root of a GitHub repository, for example `ibn-awf-framework`. The workflow is at `.github/workflows/pages.yml` relative to that root.

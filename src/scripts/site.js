@@ -1,7 +1,10 @@
-import { createBackup, getStudyState, parseBackup, restoreBackup, subscribeStudyChanges } from './storage.js';
+import { createBackup, getStudyState, parseBackup, restoreBackup, saveStudyPreferences, subscribeStudyChanges } from './storage.js';
 import { setupReader } from './reader.js';
 import { setupNotes, setupSaved } from './records.js';
 import { setupAccount } from './account-ui.js';
+import { setupDashboard, setupVolumePicker } from './dashboard.js';
+import { setupAssessment, setupReview } from './assessment.js';
+import { defaultStudyTimezone, studyTimezone } from '../lib/study-scoring.mjs';
 import { $, $$, announce, download, el, errorMessage, lessons, number, readComplete } from './ui.js';
 
 function preference(key, value) {
@@ -72,12 +75,15 @@ if (size) {
 }
 
 const date = $('[data-date]');
-if (date) {
-  date.textContent = new Intl.DateTimeFormat('bn-BD', {
-    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka',
-  }).format(new Date());
-  date.hidden = false;
+function renderDate(timeZone) {
+  if (date) {
+    date.textContent = new Intl.DateTimeFormat('bn-BD', {
+      weekday: 'long', day: 'numeric', month: 'long', timeZone,
+    }).format(new Date());
+    date.hidden = false;
+  }
 }
+renderDate(defaultStudyTimezone);
 
 const library = $('[data-library-search]');
 if (library) {
@@ -96,30 +102,13 @@ let state;
 let renderPage;
 let sequence = 0;
 
-function renderDashboard(snapshot) {
+function renderLibrary(snapshot) {
   const progress = new Map(snapshot.lessonProgress.map(item => [item.lessonId, item]));
-  const read = lessons.filter(lesson => readComplete(progress.get(lesson.id), lesson)).length;
   for (const indicator of $$('[data-reading-status]')) {
     const item = progress.get(indicator.dataset.readingStatus);
     const lesson = lessons.find(lesson => lesson.id === indicator.dataset.readingStatus);
     indicator.textContent = readComplete(item, lesson) ? 'পড়া শেষ' : item ? 'পড়া চলছে' : '';
   }
-  if (page !== 'today') return;
-  $('[data-read-count]').textContent = number.format(read);
-  $('[data-saved-count]').textContent = number.format(snapshot.bookmarks.length + snapshot.highlights.length);
-  $('[data-note-count]').textContent = number.format(snapshot.notes.length);
-  $('[data-reading-meter]').value = read;
-  const percent = lessons.length ? read / lessons.length : 0;
-  $('[data-progress-percent]').textContent = `${new Intl.NumberFormat('bn-BD', { style: 'percent' }).format(percent)} পাঠ শেষ`;
-  const latest = lessons.filter(lesson => progress.has(lesson.id)).sort((a, b) =>
-    progress.get(b.id).lastVisitedAt.localeCompare(progress.get(a.id).lastVisitedAt))[0];
-  if (!latest) return;
-  $('[data-continue-title]').textContent = latest.title;
-  $('[data-continue-summary]').textContent = latest.summary;
-  $('[data-continue-label]').textContent = 'সর্বশেষ পাঠ';
-  const link = $('[data-continue-link]');
-  link.href = latest.href;
-  link.textContent = readComplete(progress.get(latest.id), latest) ? 'পাঠটি আবার দেখো' : 'পড়া চালিয়ে যাও';
 }
 
 function setupSettings() {
@@ -128,7 +117,30 @@ function setupSettings() {
   const dialog = $('#restore-dialog');
   const confirm = $('[data-restore-confirm]');
   const restoreError = $('[data-restore-error]');
+  const timezoneForm = $('[data-study-timezone-form]');
+  const timezone = $('input', timezoneForm);
+  const timezoneError = $('[data-study-timezone-error]');
+  const saveTimezone = $('button', timezoneForm);
   let backup;
+  timezone.value = defaultStudyTimezone;
+  timezoneForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    timezoneError.hidden = true;
+    saveTimezone.disabled = true;
+    const next = timezone.value.trim();
+    try {
+      new Intl.DateTimeFormat('en', { timeZone: next });
+      await saveStudyPreferences({ timezone: next });
+      timezone.value = next;
+      await refresh();
+      announce('রিভিউর সময় অঞ্চল সেভ হয়েছে।');
+    } catch (error) {
+      timezoneError.textContent = error instanceof RangeError || error instanceof TypeError
+        ? 'Asia/Dhaka-এর মতো পরিচিত একটি সময় অঞ্চলের নাম দাও।'
+        : errorMessage(error);
+      timezoneError.hidden = false;
+    } finally { saveTimezone.disabled = false; }
+  });
   $('[data-close-dialog]', dialog).addEventListener('click', () => dialog.close());
   for (const exporter of $$('[data-backup-download]')) {
     exporter.addEventListener('click', async () => {
@@ -152,6 +164,8 @@ function setupSettings() {
       const rows = [
         ['তথ্য', 'বর্তমান', 'ব্যাকআপে'], ['হাইলাইট', 'highlights'], ['বুকমার্ক', 'bookmarks'],
         ['নোট', 'notes'], ['পাঠের অগ্রগতি', 'lessonProgress'],
+        ['স্টাডি সেটিংস', 'studySettings'], ['অধ্যায় যাচাই', 'assessmentAttempts'],
+        ['রিকল কার্ড', 'reviewCards'], ['রিকল ইতিহাস', 'reviewEvents'],
       ];
       rows.forEach(([label, key, incoming], index) => {
         const row = el('tr');
@@ -180,7 +194,12 @@ function setupSettings() {
       restoreError.hidden = false;
     } finally { confirm.disabled = false; }
   });
+  return snapshot => {
+    if (document.activeElement !== timezone) timezone.value = studyTimezone(snapshot);
+  };
 }
+
+const renderVolumePicker = setupVolumePicker(refresh);
 
 async function refresh() {
   const revision = ++sequence;
@@ -190,6 +209,8 @@ async function refresh() {
     state = snapshot;
     storageError.hidden = true;
     for (const control of $$('[data-personal]')) control.hidden = false;
+    renderDate(studyTimezone(snapshot));
+    renderVolumePicker?.(snapshot);
     renderPage?.(snapshot);
   } catch (error) {
     if (revision !== sequence) return;
@@ -205,9 +226,12 @@ setupAccount();
 if (page === 'reader') renderPage = setupReader(refresh);
 if (page === 'saved') renderPage = setupSaved(refresh);
 if (page === 'notes') renderPage = setupNotes(refresh);
-if (page === 'today' || page === 'library') renderPage = renderDashboard;
-if (page === 'settings') setupSettings();
-if (renderPage || page === 'settings') {
+if (page === 'home' || page === 'today') renderPage = setupDashboard(refresh);
+if (page === 'assessment') renderPage = setupAssessment(refresh);
+if (page === 'review') renderPage = setupReview(refresh);
+if (page === 'library') renderPage = renderLibrary;
+if (page === 'settings') renderPage = setupSettings();
+if (renderPage) {
   void refresh();
   subscribeStudyChanges(refresh);
   window.addEventListener('pageshow', event => { if (event.persisted) void refresh(); });

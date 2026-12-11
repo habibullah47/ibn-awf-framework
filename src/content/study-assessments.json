@@ -1,0 +1,553 @@
+{
+  "outcomes": [
+    {
+      "id": "customer-evidence",
+      "lessonId": "customer-problem",
+      "axisId": "market",
+      "title": "পর্যবেক্ষণ ও অনুমান আলাদা করতে পারা",
+      "required": true,
+      "evidencePolicy": {
+        "quiz": 0.4,
+        "practical": 0.6
+      },
+      "criticalCriterionIds": [],
+      "scoringVersion": 1,
+      "sectionId": "record-evidence"
+    },
+    {
+      "id": "customer-research-design",
+      "lessonId": "customer-problem",
+      "axisId": "foundation",
+      "title": "নিরপেক্ষ প্রশ্ন দিয়ে গ্রাহকের সমস্যা যাচাই করা",
+      "required": true,
+      "evidencePolicy": {
+        "quiz": 0.4,
+        "practical": 0.6
+      },
+      "criticalCriterionIds": [
+        "context"
+      ],
+      "scoringVersion": 1,
+      "sectionId": "ask-about-the-past"
+    },
+    {
+      "id": "pilot-metrics",
+      "lessonId": "small-pilot",
+      "axisId": "foundation",
+      "title": "ছোট পরীক্ষার ব্যয়সীমা ও সাফল্যের মাপকাঠি নির্ধারণ করা",
+      "required": true,
+      "evidencePolicy": {
+        "practical": 1
+      },
+      "criticalCriterionIds": [],
+      "scoringVersion": 1,
+      "sectionId": "set-limits"
+    }
+  ],
+  "assessments": [
+    {
+      "id": "customer-diagnostic",
+      "lessonId": "customer-problem",
+      "kind": "quiz",
+      "stage": "diagnostic",
+      "version": 1,
+      "title": "শুরুতে নিজের ধারণা যাচাই",
+      "outcomeIds": [
+        "customer-evidence",
+        "customer-research-design"
+      ],
+      "items": [
+        {
+          "id": "diag-fact",
+          "prompt": "কোন বাক্যটি পর্যবেক্ষণ?",
+          "options": [
+            {
+              "id": "a",
+              "text": "তিনজন লাইনে অপেক্ষা করেছেন।"
+            },
+            {
+              "id": "b",
+              "text": "গ্রাহকেরা নিশ্চয়ই নতুন দোকান চান।"
+            },
+            {
+              "id": "c",
+              "text": "দামই একমাত্র সমস্যা।"
+            }
+          ],
+          "answerId": "a",
+          "outcomeId": "customer-evidence",
+          "criterionId": "recall",
+          "sectionId": "observe-the-problem",
+          "errorType": "ধারণা",
+          "feedback": "সরাসরি যা দেখা বা মাপা হয়েছে, সেটিই পর্যবেক্ষণ।"
+        },
+        {
+          "id": "diag-question",
+          "prompt": "কোন প্রশ্নটি বাস্তব অভিজ্ঞতা জানতে সাহায্য করে?",
+          "options": [
+            {
+              "id": "a",
+              "text": "দোকানটি পছন্দ করেন, তাই না?"
+            },
+            {
+              "id": "b",
+              "text": "গতবার দেরি হলে কী করেছিলেন?"
+            },
+            {
+              "id": "c",
+              "text": "অগ্রিম অর্ডার দেবেন তো?"
+            }
+          ],
+          "answerId": "b",
+          "outcomeId": "customer-research-design",
+          "criterionId": "application",
+          "sectionId": "ask-about-the-past",
+          "errorType": "প্রশ্ন",
+          "feedback": "শেষবার কী ঘটেছিল জানতে চাইলে উত্তর থেকে বাস্তব বিকল্প বোঝা যায়।"
+        }
+      ]
+    },
+    {
+      "id": "customer-exit",
+      "lessonId": "customer-problem",
+      "kind": "quiz",
+      "stage": "exit",
+      "version": 1,
+      "title": "অধ্যায়ের ক্লোজড-বুক যাচাই",
+      "outcomeIds": [
+        "customer-evidence",
+        "customer-research-design"
+      ],
+      "items": [
+        {
+          "id": "exit-fact",
+          "prompt": "সকাল আটটায় চারজন অপেক্ষা শেষে চলে গেলেন। কোনটি তথ্য?",
+          "options": [
+            {
+              "id": "a",
+              "text": "কেউ দোকানটি পছন্দ করেন না।"
+            },
+            {
+              "id": "b",
+              "text": "চারজন অপেক্ষা শেষে চলে গেছেন।"
+            },
+            {
+              "id": "c",
+              "text": "চারজন অগ্রিম অর্ডার দেবেন।"
+            }
+          ],
+          "answerId": "b",
+          "outcomeId": "customer-evidence",
+          "criterionId": "recall",
+          "sectionId": "observe-the-problem",
+          "errorType": "ধারণা",
+          "feedback": "গণনা করা সংখ্যাটি পর্যবেক্ষণ। পছন্দ বা ভবিষ্যৎ আচরণ আলাদা অনুমান।"
+        },
+        {
+          "id": "exit-why",
+          "prompt": "পর্যবেক্ষণ থেকে সঙ্গে সঙ্গে কারণ বলা কঠিন কেন?",
+          "options": [
+            {
+              "id": "a",
+              "text": "চলে যাওয়ার বিকল্প কারণ থাকতে পারে।"
+            },
+            {
+              "id": "b",
+              "text": "গ্রাহকের সংখ্যা সব সময় সমান।"
+            },
+            {
+              "id": "c",
+              "text": "কোনো পর্যবেক্ষণ কাজে লাগে না।"
+            }
+          ],
+          "answerId": "a",
+          "outcomeId": "customer-evidence",
+          "criterionId": "explanation",
+          "sectionId": "record-evidence",
+          "errorType": "অনুমান",
+          "feedback": "সময়ের চাপ, দামের পার্থক্য ও অন্য কারণ আলাদা করে যাচাই করা যায়।"
+        },
+        {
+          "id": "exit-history",
+          "prompt": "সম্ভাব্য সমাধান বলার আগে কোন প্রশ্নটি করবে?",
+          "options": [
+            {
+              "id": "a",
+              "text": "অর্ডার অ্যাপ ব্যবহার করবেন?"
+            },
+            {
+              "id": "b",
+              "text": "গতবার অপেক্ষার সময় কী করেছিলেন?"
+            },
+            {
+              "id": "c",
+              "text": "এই অ্যাপকে কত নম্বর দেবেন?"
+            }
+          ],
+          "answerId": "b",
+          "outcomeId": "customer-research-design",
+          "criterionId": "application",
+          "sectionId": "ask-about-the-past",
+          "errorType": "প্রশ্ন",
+          "feedback": "আগের আচরণের উদাহরণ খুঁজুন। সমাধানের নাম বললে প্রশ্নটি উত্তরকে প্রভাবিত করতে পারে।"
+        },
+        {
+          "id": "exit-alternate",
+          "prompt": "একজন অপেক্ষা না করে দোকান বদলালেন। সিদ্ধান্তের আগে কোনটি কাজে লাগবে?",
+          "options": [
+            {
+              "id": "a",
+              "text": "অন্য দোকানের দাম ও অপেক্ষার সময় জেনে তুলনা।"
+            },
+            {
+              "id": "b",
+              "text": "একটি ঘটনায় সিদ্ধান্ত চূড়ান্ত করা।"
+            },
+            {
+              "id": "c",
+              "text": "অপেক্ষাই কারণ ধরে সাক্ষাৎকার বন্ধ করা।"
+            }
+          ],
+          "answerId": "a",
+          "outcomeId": "customer-research-design",
+          "criterionId": "analysis",
+          "sectionId": "record-evidence",
+          "errorType": "সিদ্ধান্ত",
+          "feedback": "বিকল্প ব্যাখ্যা ও তুলনার মতো তথ্য লিখে রাখুন।"
+        },
+        {
+          "id": "exit-ethics",
+          "prompt": "পরিস্থিতি নথিভুক্ত করার ভালো উপায় কোনটি?",
+          "options": [
+            {
+              "id": "a",
+              "text": "অনুমতি ছাড়া ফোন নম্বর শেয়ার করা।"
+            },
+            {
+              "id": "b",
+              "text": "অপ্রয়োজনীয় পরিচয় বাদ দিয়ে সময় ও আচরণ লিখে রাখা।"
+            },
+            {
+              "id": "c",
+              "text": "অনুমানকে তাঁদের বক্তব্য বলে লেখা।"
+            }
+          ],
+          "answerId": "b",
+          "outcomeId": "customer-research-design",
+          "criterionId": "context",
+          "sectionId": "record-evidence",
+          "errorType": "তথ্যের সততা",
+          "feedback": "তথ্যকে যথাযথভাবে লিখুন। অনুশীলনের জন্য ব্যক্তির অপ্রয়োজনীয় পরিচয় সংগ্রহের দরকার নেই।"
+        }
+      ]
+    },
+    {
+      "id": "customer-quiz-retest",
+      "lessonId": "customer-problem",
+      "kind": "quiz",
+      "stage": "retest",
+      "version": 1,
+      "title": "নতুন প্রশ্নে ক্লোজড-বুক পুনর্যাচাই",
+      "outcomeIds": [
+        "customer-evidence",
+        "customer-research-design"
+      ],
+      "items": [
+        {
+          "id": "retry-fact",
+          "prompt": "দুপুরে তিনজন প্রিন্টের দোকান ছেড়ে গেলেন। কোনটি যাচাইয়ের জন্য অনুমান?",
+          "options": [
+            {
+              "id": "a",
+              "text": "তিনজন দোকান ছেড়ে গেছেন।"
+            },
+            {
+              "id": "b",
+              "text": "দুপুরে ঘটনাটি ঘটেছে।"
+            },
+            {
+              "id": "c",
+              "text": "অপেক্ষা কমলে তাঁরা ফিরে আসবেন।"
+            }
+          ],
+          "answerId": "c",
+          "outcomeId": "customer-evidence",
+          "criterionId": "recall",
+          "sectionId": "observe-the-problem",
+          "errorType": "ধারণা",
+          "feedback": "ভবিষ্যতের আচরণ যাচাই করতে আলাদা প্রমাণ লাগবে।"
+        },
+        {
+          "id": "retry-limit",
+          "prompt": "বৃষ্টি ও যন্ত্র নষ্ট থাকা নথিভুক্ত করলে কী সুবিধা?",
+          "options": [
+            {
+              "id": "a",
+              "text": "অন্য দিনের তথ্যের সঙ্গে তুলনার সীমা বোঝা যায়।"
+            },
+            {
+              "id": "b",
+              "text": "তিনজনের আচরণে সব গ্রাহকের সিদ্ধান্ত জানা যায়।"
+            },
+            {
+              "id": "c",
+              "text": "অন্য দোকান দেখার প্রয়োজন থাকে না।"
+            }
+          ],
+          "answerId": "a",
+          "outcomeId": "customer-evidence",
+          "criterionId": "explanation",
+          "sectionId": "record-evidence",
+          "errorType": "অনুমান",
+          "feedback": "তুলনা করার আগে আলাদা পরিস্থিতি নথিভুক্ত করুন।"
+        },
+        {
+          "id": "retry-history",
+          "prompt": "গতবারের বিকল্প জানতে কোন প্রশ্নটি উপযোগী?",
+          "options": [
+            {
+              "id": "a",
+              "text": "লাইনে দাঁড়িয়ে খুব বিরক্ত হয়েছিলেন, তাই না?"
+            },
+            {
+              "id": "b",
+              "text": "গতবার কাজটি কোথায় শেষ করেছেন?"
+            },
+            {
+              "id": "c",
+              "text": "আগাম টাকা দিলে সুবিধা হতো না?"
+            }
+          ],
+          "answerId": "b",
+          "outcomeId": "customer-research-design",
+          "criterionId": "application",
+          "sectionId": "ask-about-the-past",
+          "errorType": "প্রশ্ন",
+          "feedback": "বাস্তবে কী করেছেন জানতে চাওয়া পরের অনুসন্ধানকে নির্দিষ্ট করে।"
+        },
+        {
+          "id": "retry-analysis",
+          "prompt": "নতুন কাউন্টার খুলবেন কি না ঠিক করতে প্রথমে কী করবেন?",
+          "options": [
+            {
+              "id": "a",
+              "text": "কাউন্টার কিনে ফেলব।"
+            },
+            {
+              "id": "b",
+              "text": "ভিড়ের দিনে ও স্বাভাবিক দিনে অপেক্ষা ও হারানো কাজ তুলনা করব।"
+            },
+            {
+              "id": "c",
+              "text": "সবাই চলে যায় ধরে নেব।"
+            }
+          ],
+          "answerId": "b",
+          "outcomeId": "customer-research-design",
+          "criterionId": "analysis",
+          "sectionId": "record-evidence",
+          "errorType": "সিদ্ধান্ত",
+          "feedback": "আগে সমস্যাটির উপস্থিতি, মাত্রা ও অন্য ব্যাখ্যা যাচাই করা দরকার।"
+        },
+        {
+          "id": "retry-ethics",
+          "prompt": "কর্মীদের বিচার না করে গ্রাহকের সমস্যা নথিভুক্ত করতে কোনটি ঠিক?",
+          "options": [
+            {
+              "id": "a",
+              "text": "প্রমাণ ছাড়াই কর্মীদের নাম লিখে দোষ দেওয়া।"
+            },
+            {
+              "id": "b",
+              "text": "ব্যক্তির নাম বাদ দিয়ে পর্যবেক্ষণ ও গ্রাহকের বক্তব্য আলাদা লেখা।"
+            },
+            {
+              "id": "c",
+              "text": "অস্বস্তিকর উত্তর সব মুছে দেওয়া।"
+            }
+          ],
+          "answerId": "b",
+          "outcomeId": "customer-research-design",
+          "criterionId": "context",
+          "sectionId": "record-evidence",
+          "errorType": "তথ্যের সততা",
+          "feedback": "গোপনীয়তা ও তথ্যের নির্ভুলতা বজায় রাখলে পরে সিদ্ধান্ত যাচাই করা সহজ হয়।"
+        }
+      ]
+    },
+    {
+      "id": "customer-case",
+      "lessonId": "customer-problem",
+      "kind": "practical",
+      "stage": "applied",
+      "title": "গ্রাহক গবেষণার ছোট কেস",
+      "version": 1,
+      "rubricId": "customer-research-rubric",
+      "outcomeIds": [
+        "customer-evidence",
+        "customer-research-design"
+      ],
+      "prompt": "একটি নাশতার দোকানে আট মিনিটের বেশি অপেক্ষার পর ছয়জনের মধ্যে দুজন চলে গেলেন। মালিক বললেন, সবাই আগাম অর্ডার করতে চায়।\n\n১. একটি পর্যবেক্ষণ ও একটি অনুমান আলাদা করো।\n২. গতবারের আচরণ নিয়ে দুটি নিরপেক্ষ প্রশ্ন লেখো।\n৩. দুটি সম্ভাব্য কারণ, একটি তুলনা, এবং কোন তথ্য রাখবে তা লিখে পরের পদক্ষেপ ঠিক করো।",
+      "modelAnswer": "পর্যবেক্ষণ হলো ছয়জনের মধ্যে দুজন অপেক্ষার পর চলে গেছেন। আগাম অর্ডার চান কি না আলাদা অনুমান। ‘গতবার কখন দোকানে এসেছিলেন?’ ও ‘এরপর কোথায় গেলেন?’ নিরপেক্ষ প্রশ্নের উদাহরণ। অপেক্ষার সময় ও অন্য দোকানের দাম সম্ভাব্য দুই কারণ। একই সময়ে দুই দিনের অপেক্ষা মাপা যায়। কথা লিখতে সম্মতি চাও, ব্যক্তির পরিচয় ছাড়া সময়, আচরণ ও প্রতিক্রিয়া নথিভুক্ত করো।",
+      "items": []
+    },
+    {
+      "id": "customer-case-retest",
+      "lessonId": "customer-problem",
+      "kind": "practical",
+      "stage": "retest",
+      "title": "নতুন কেসে প্রয়োগ পুনর্যাচাই",
+      "version": 1,
+      "rubricId": "customer-research-rubric",
+      "outcomeIds": [
+        "customer-evidence",
+        "customer-research-design"
+      ],
+      "prompt": "একটি প্রিন্টের দোকানে যন্ত্র নষ্ট হওয়ার সকালে পাঁচজনের মধ্যে তিনজন কাজ না করে ফিরলেন। মালিক ভাবছেন, গ্রাহকেরা বেশি দাম দিতে আপত্তি করেন।\n\n১. তথ্য ও অনুমান আলাদা করো।\n২. দুটি নিরপেক্ষ প্রশ্ন ও একটি তুলনা লেখো।\n৩. দুটি কারণ যাচাই করে সিদ্ধান্ত নেওয়ার একটি পদ্ধতি দেখাও। তথ্য লেখার সময় সম্মতি কীভাবে নেবে?",
+      "modelAnswer": "তিনজন কাজ শেষ করেননি, এটি দেখা তথ্য। দাম কারণ কি না জানা যায়নি। গতবার গ্রাহক কোথায় প্রিন্ট করেছেন ও কত অপেক্ষা করেছেন, তা জিজ্ঞেস করা যায়। যন্ত্র সচল ও অচল অবস্থায় কাছাকাছি সময়ের তথ্য তুলনা করো। দামের পাশাপাশি সময় বিবেচনা করো। অনুমতি নিয়ে পরিচয় ছাড়া নোট রাখো।",
+      "items": []
+    },
+    {
+      "id": "customer-transfer",
+      "lessonId": "customer-problem",
+      "kind": "practical",
+      "stage": "delayed",
+      "title": "সাত দিন পর নতুন পরিস্থিতিতে যাচাই",
+      "version": 1,
+      "rubricId": "customer-research-rubric",
+      "outcomeIds": [
+        "customer-evidence",
+        "customer-research-design"
+      ],
+      "prompt": "বিকেলে ওষুধের দোকানে দশ মিনিট লাইনে দাঁড়ানোর পর চারজনের মধ্যে দুজন বেরিয়ে গেলেন। সহকারী ভাবলেন, তালিকায় ওষুধ না থাকায় তাঁরা চলে গেছেন।\n\n১. কোনটি দেখা তথ্য, কোনটি অনুমান, এবং আর কী ব্যাখ্যা সম্ভব?\n২. তাঁদের গতবারের আচরণ জানতে দুটি প্রশ্ন ও যাচাইয়ের একটি মাপকাঠি লেখো।\n৩. সম্মতি ও তথ্যের গোপনীয়তা বজায় রেখে কোন ফল পেলে প্রথম সিদ্ধান্ত বদলাবে?",
+      "modelAnswer": "দুজন দশ মিনিট পরে বের হয়েছেন, এটি পর্যবেক্ষণ। ওষুধের অনুপস্থিতি, অপেক্ষা ও জরুরি কাজ আলাদা সম্ভাবনা। ‘শেষবার ওষুধ কোথায় কিনেছিলেন?’ এবং ‘সেদিন কোন কাজটি শেষ করতে পারেননি?’ জিজ্ঞেস করা যায়। একই সময়ে কতজন অপেক্ষা ছাড়ছেন এবং পণ্যের উপস্থিতি লিখে তুলনা করো। স্বাস্থ্য বা পরিচয়ের অপ্রয়োজনীয় তথ্য সংগ্রহ এড়াও।",
+      "items": []
+    },
+    {
+      "id": "customer-transfer-retest",
+      "lessonId": "customer-problem",
+      "kind": "practical",
+      "stage": "delayed",
+      "prerequisiteAssessmentId": "customer-transfer",
+      "title": "নতুন কেসে আয়ত্ত পুনর্যাচাই",
+      "version": 1,
+      "rubricId": "customer-research-rubric",
+      "outcomeIds": [
+        "customer-evidence",
+        "customer-research-design"
+      ],
+      "prompt": "শুক্রবার বিকেলে একটি দর্জির দোকানে ছয়জন মূল্য তালিকা দেখলেন এবং চারজন অর্ডার না দিয়ে চলে গেলেন। দোকানের মালিক ধারণা করলেন, তাঁদের বাজেট কম ছিল।\n\n১. দেখা ঘটনা, মূল অনুমান ও অন্তত একটি বিকল্প ব্যাখ্যা আলাদা করো।\n২. গতবার তাঁরা কী করেছিলেন জানতে দুটি নিরপেক্ষ প্রশ্ন ও একটি তুলনাযোগ্য মাপকাঠি লেখো।\n৩. সম্মতি নিয়ে তথ্য রাখার পদ্ধতি ও কোন ফল পেলে সিদ্ধান্ত পাল্টাবে তা বোঝাও।",
+      "modelAnswer": "ছয়জন মূল্য তালিকা দেখেছেন এবং চারজন অর্ডার দেননি। কম বাজেট একটি সম্ভাবনা। ডেলিভারির তারিখ বা কাপড়ের ধরনও বাধা হতে পারে। ‘শেষবার কোথায় সেলাই করিয়েছিলেন?’ ও ‘সেদিন কোন কারণে দোকানটি বেছে নিয়েছিলেন?’ জিজ্ঞেস করো। একই সময়ে সমমানের কাজের কথা জিজ্ঞেস করা গ্রাহকদের অর্ডারের হার নথিভুক্ত করো এবং তাঁরা যে বাধার কথা বলেছেন তা আলাদা করে লেখো। অনুমতি নিয়ে নোট করো ও পরিচয় বাদ দাও। দাম একই রেখে দ্রুত ডেলিভারিতে বেশি অর্ডার এলে সময়ের ব্যাখ্যাটি আরও যাচাই করো।",
+      "items": []
+    }
+  ],
+  "rubrics": [
+    {
+      "id": "customer-research-rubric",
+      "version": 1,
+      "criteria": [
+        {
+          "id": "recall",
+          "title": "স্মৃতি থেকে সঠিক পার্থক্য",
+          "weight": 0.15,
+          "outcomeId": "customer-evidence",
+          "sectionId": "observe-the-problem",
+          "critical": false,
+          "errorType": "ধারণা",
+          "anchors": [
+            "পর্যবেক্ষণ ও অনুমান মেশানো হয়েছে।",
+            "একটি সঠিক, অন্যটি অস্পষ্ট।",
+            "একটি প্রত্যক্ষ তথ্য ও একটি যাচাইযোগ্য অনুমান আলাদা।",
+            "তথ্যের সূত্রসহ অনুমান ও বিকল্প কারণ আলাদা করা হয়েছে।"
+          ]
+        },
+        {
+          "id": "explanation",
+          "title": "ধারণা ব্যাখ্যা",
+          "weight": 0.15,
+          "outcomeId": "customer-evidence",
+          "sectionId": "record-evidence",
+          "critical": false,
+          "errorType": "অনুমান",
+          "anchors": [
+            "কারণকে প্রমাণিত ধরে নিয়েছে।",
+            "সীমার কথা আছে, ব্যাখ্যা অসম্পূর্ণ।",
+            "কেন ওই তথ্য দিয়ে কারণ জানা যায় না তা ব্যাখ্যা করেছে।",
+            "বিকল্প ব্যাখ্যা ও কোন প্রমাণে মত বদলাবে, দুটোই স্পষ্ট।"
+          ]
+        },
+        {
+          "id": "application",
+          "title": "প্রয়োগ ও যাচাই",
+          "weight": 0.3,
+          "outcomeId": "customer-research-design",
+          "sectionId": "ask-about-the-past",
+          "critical": false,
+          "errorType": "প্রশ্ন",
+          "anchors": [
+            "নিরপেক্ষ প্রশ্ন বা মাপ নেই।",
+            "প্রশ্ন আছে কিন্তু নির্দিষ্ট ঘটনা জানতে চায় না।",
+            "দুটি নির্দিষ্ট প্রশ্ন ও একটি মাপ ব্যবহার করেছে।",
+            "কম পক্ষপাতের প্রশ্ন, পুনরাবৃত্ত মাপ ও তুলনার শর্ত নির্দিষ্ট।"
+          ]
+        },
+        {
+          "id": "analysis",
+          "title": "যুক্তি ও সিদ্ধান্ত",
+          "weight": 0.25,
+          "outcomeId": "customer-research-design",
+          "sectionId": "record-evidence",
+          "critical": false,
+          "errorType": "সিদ্ধান্ত",
+          "anchors": [
+            "তথ্য ছাড়াই সিদ্ধান্ত চূড়ান্ত করেছে।",
+            "একটি ব্যাখ্যা বা বিকল্প লিখেছে।",
+            "দুটি বিকল্প কারণ দিয়েছে এবং পরের যাচাই বেছে নিয়েছে।",
+            "দুটি বিকল্প তুলনা করে কোন ফল সিদ্ধান্ত বদলাবে তা বলেছে।"
+          ]
+        },
+        {
+          "id": "context",
+          "title": "তথ্যের সততা ও প্রেক্ষিত",
+          "weight": 0.15,
+          "outcomeId": "customer-research-design",
+          "sectionId": "record-evidence",
+          "critical": true,
+          "errorType": "অধিকার ও তথ্যের সততা",
+          "anchors": [
+            "অনুমানকে সাক্ষাৎকারের প্রমাণ বলেছে বা অপ্রয়োজনীয় পরিচয় প্রকাশ করেছে।",
+            "তথ্য সংরক্ষণের নিয়ম অস্পষ্ট।",
+            "অনুমান, প্রত্যক্ষ তথ্য এবং সম্মতি আলাদা রেখেছে।",
+            "প্রয়োজনীয় তথ্যের সীমা, সম্মতি, পরিস্থিতি ও যাচাইয়ের ধারাও স্পষ্ট।"
+          ]
+        }
+      ]
+    }
+  ],
+  "recallCards": [
+    {
+      "id": "customer-recall-evidence",
+      "lessonId": "customer-problem",
+      "sectionId": "record-evidence",
+      "version": 1,
+      "prompt": "পাঁচজনের মধ্যে দুজন লাইনে দাঁড়িয়ে পরে চলে গেলেন। একটি পর্যবেক্ষণ ও একটি যাচাইযোগ্য অনুমান বলো।",
+      "answer": "পর্যবেক্ষণ হলো দুইজন লাইনে দাঁড়িয়ে পরে চলে গেছেন। অপেক্ষা কমলে তাঁরা কিনবেন কি না যাচাইযোগ্য অনুমান।"
+    },
+    {
+      "id": "customer-recall-question",
+      "lessonId": "customer-problem",
+      "sectionId": "ask-about-the-past",
+      "version": 1,
+      "prompt": "অগ্রিম অর্ডার করবে কি না জিজ্ঞেস করার আগে গতবারের আচরণ নিয়ে একটি প্রশ্ন বানাও।",
+      "answer": "‘গতবার নাশতা কিনতে এসে দেরি হলে এরপর কী করেছিলেন?’ প্রশ্নটি আগের আচরণ সম্পর্কে তথ্য দেয়।"
+    },
+    {
+      "id": "pilot-recall-metrics",
+      "lessonId": "small-pilot",
+      "sectionId": "set-limits",
+      "version": 1,
+      "prompt": "ছোট একটি পরীক্ষার জন্য সময়, ব্যয় ও সাফল্যের তিনটি সীমা কী হতে পারে?",
+      "answer": "নমুনা কেসে দুদিন, সর্বোচ্চ ৫০০ টাকা এবং অন্তত আটটি অগ্রিম অর্ডার একটি পরীক্ষাযোগ্য সিদ্ধান্তের ভিত্তি।"
+    }
+  ]
+}

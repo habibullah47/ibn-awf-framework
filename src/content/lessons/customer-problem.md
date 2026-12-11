@@ -8,6 +8,11 @@ category: ব্যবসার ভিত্তি
 estimatedMinutes: 8
 order: 1
 contentRevision: 1
+curriculumSubjectId: V02.S02
+part: part-1
+primaryAxisId: market
+secondaryAxisIds: [foundation]
+required: true
 status: published
 tags: [গ্রাহক, সাক্ষাৎকার, customer discovery]
 sections:

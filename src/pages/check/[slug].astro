@@ -1,0 +1,44 @@
+---
+import Shell from '../../layouts/Shell.astro';
+import { getLessons, sitePath } from '../../lib/lessons';
+import { studyCurriculum, studyJson } from '../../lib/study-content.mjs';
+import '../../styles/assessment.css';
+
+export async function getStaticPaths() {
+  const lessons = await getLessons();
+  const curriculum = studyCurriculum(lessons);
+  return lessons.map(lesson => {
+    const assessments = curriculum.assessments.filter(assessment => assessment.lessonId === lesson.id);
+    return {
+      params: { slug: lesson.slug },
+      props: {
+        lesson,
+        manifest: studyJson({
+          lessons: curriculum.lessons.filter(item => item.id === lesson.id),
+          axes: curriculum.axes,
+          outcomes: curriculum.outcomes.filter(outcome => outcome.lessonId === lesson.id),
+          assessments,
+          rubrics: curriculum.rubrics.filter(rubric => assessments.some(assessment => assessment.rubricId === rubric.id)),
+          recallCards: curriculum.recallCards.filter(card => card.lessonId === lesson.id),
+        }),
+      },
+    };
+  });
+}
+const { lesson, manifest } = Astro.props;
+---
+<Shell title="অধ্যায় যাচাই" page="assessment" lessons={[lesson]} trail={[{ title: lesson.title, href: sitePath(`learn/${lesson.slug}/`) }]}>
+  <div class="study-practice" data-assessment-root={lesson.id}>
+    <header class="page-heading study-practice-heading">
+      <div>
+        <h1>অধ্যায় যাচাই</h1>
+        <p>{lesson.title}</p>
+      </div>
+      <a class="button neutral" href={sitePath(`learn/${lesson.slug}/`)}>অধ্যায়ে ফিরে যাও</a>
+    </header>
+    <div data-assessment-results data-personal hidden></div>
+    <div class="study-practice-list" data-assessment-stages data-personal hidden></div>
+    <noscript>অধ্যায় যাচাইয়ের জন্য JavaScript চালু করো।</noscript>
+  </div>
+  <script id="study-curriculum" type="application/json" set:html={manifest} />
+</Shell>

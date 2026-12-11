@@ -8,17 +8,27 @@ import {
 } from './cloud-study.js';
 
 const DATABASE_NAME = 'the-ibn-awf-framework-study';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const BACKUP_FORMAT = 'ibn-awf-backup';
 const BACKUP_SIZE_LIMIT = 10 * 1024 * 1024;
-const PRIMARY_KEYS = {
+const LEGACY_PRIMARY_KEYS = {
   highlights: 'id',
   bookmarks: 'id',
   notes: 'id',
   lessonProgress: 'lessonId',
 };
+const STUDY_PRIMARY_KEYS = {
+  studySettings: 'id',
+  assessmentAttempts: 'attemptId',
+  reviewCards: 'id',
+  reviewEvents: 'id',
+};
+const PRIMARY_KEYS = { ...LEGACY_PRIMARY_KEYS, ...STUDY_PRIMARY_KEYS };
 const STORES = Object.keys(PRIMARY_KEYS);
+const DEVICE_STORES = STORES.filter((name) => name !== 'highlights' && name !== 'notes');
 const COLORS = ['yellow', 'green', 'blue', 'pink'];
+const STUDY_PREFERENCE_FIELDS = ['selectedVolumeIds', 'timezone', 'actionOrder'];
+const REVIEW_GRADES = ['again', 'hard', 'good', 'easy'];
 
 let connection;
 let channel;
@@ -43,10 +53,10 @@ function connect() {
   const pending = new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE_NAME, SCHEMA_VERSION);
     let blocked = false;
-    request.onupgradeneeded = ({ oldVersion }) => {
-      if (oldVersion >= 1) return;
+    request.onupgradeneeded = () => {
       const database = request.result;
       for (const [name, keyPath] of Object.entries(PRIMARY_KEYS)) {
+        if (database.objectStoreNames.contains(name)) continue;
         const store = database.createObjectStore(name, { keyPath });
         if (name === 'notes') store.createIndex('highlightId', 'highlightId');
         if (name === 'bookmarks') store.createIndex('lessonId', 'lessonId');
@@ -154,7 +164,7 @@ export async function getStudyState() {
   const scope = await annotationScope();
   if (!scope) return getLocalStudyState();
   const [local, cloud] = await Promise.all([
-    getLocalStudyState(['bookmarks', 'lessonProgress']),
+    getLocalStudyState(DEVICE_STORES),
     readCloudStudy(scope),
   ]);
   assertCloudScope(scope);
@@ -343,6 +353,80 @@ export function updateProgress(lessonId, patch) {
   });
 }
 
+export function saveStudyPreferences(patch) {
+  if (!isRecord(patch) || Object.keys(patch).some((key) => !STUDY_PREFERENCE_FIELDS.includes(key))) {
+    throw new TypeError('স্টাডির পছন্দ যাচাই করা যায়নি।');
+  }
+  const changes = structuredClone(patch);
+  return transact(['studySettings'], 'readwrite', async ({ studySettings }) => {
+    const existing = await fromRequest(studySettings.get('preferences'));
+    const record = {
+      id: 'preferences',
+      selectedVolumeIds: [],
+      timezone: 'Asia/Dhaka',
+      ...existing,
+      ...changes,
+    };
+    if (!validStudyPreferences(record)) throw new TypeError('স্টাডির পছন্দ যাচাই করা যায়নি।');
+    await fromRequest(studySettings.put(record));
+    return record;
+  });
+}
+
+export function commitAssessmentAttempt(record) {
+  const snapshot = structuredClone(record);
+  if (!validAssessmentAttempt(snapshot)) throw new TypeError('মূল্যায়নের তথ্য যাচাই করা যায়নি।');
+  return transact(['assessmentAttempts'], 'readwrite', async ({ assessmentAttempts }) => {
+    const existing = await fromRequest(assessmentAttempts.get(snapshot.attemptId));
+    if (existing) {
+      if (existing.assessmentId !== snapshot.assessmentId
+          || existing.assessmentVersion !== snapshot.assessmentVersion
+          || existing.rubricVersion !== snapshot.rubricVersion
+          || (existing.contentRevision !== undefined && existing.contentRevision !== snapshot.contentRevision)
+          || existing.startedAt !== snapshot.startedAt) {
+        throw new ConflictError();
+      }
+      if (existing.state === 'finalized') return existing;
+    }
+    await fromRequest(assessmentAttempts.put(snapshot));
+    return snapshot;
+  });
+}
+
+export function commitReviewCard(card, event, expectedRevision) {
+  const nextCard = structuredClone(card);
+  const nextEvent = structuredClone(event);
+  if (!validReviewCard(nextCard) || !validReviewEvent(nextEvent)
+      || !Number.isSafeInteger(expectedRevision) || expectedRevision < 0
+      || nextCard.revision !== expectedRevision + 1
+      || nextEvent.cardId !== nextCard.id || nextEvent.cardRevision !== nextCard.revision
+      || nextEvent.dueDay !== nextCard.dueDay || nextEvent.reviewedAt !== nextCard.reviewedAt) {
+    throw new TypeError('রিভিউয়ের তথ্য যাচাই করা যায়নি।');
+  }
+  return transact(['reviewCards', 'reviewEvents'], 'readwrite', async ({ reviewCards, reviewEvents }) => {
+    const [existing, priorEvent] = await Promise.all([
+      fromRequest(reviewCards.get(nextCard.id)),
+      fromRequest(reviewEvents.get(nextEvent.id)),
+    ]);
+    if (priorEvent) {
+      if (priorEvent.cardId !== nextEvent.cardId
+          || priorEvent.cardRevision !== nextEvent.cardRevision
+          || priorEvent.grade !== nextEvent.grade
+          || priorEvent.reviewedAt !== nextEvent.reviewedAt
+          || priorEvent.dueDay !== nextEvent.dueDay) {
+        throw new ConflictError();
+      }
+      return false;
+    }
+    if ((existing?.revision ?? 0) !== expectedRevision) throw new ConflictError();
+    await Promise.all([
+      fromRequest(reviewCards.put(nextCard)),
+      fromRequest(reviewEvents.add(nextEvent)),
+    ]);
+    return true;
+  });
+}
+
 export async function createBackup() {
   return {
     format: BACKUP_FORMAT,
@@ -362,6 +446,84 @@ const isDate = (value) => isText(value)
   && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)
   && Number.isFinite(Date.parse(value));
 const optionalId = (value) => value == null || isId(value);
+
+function validTimeZone(timezone) {
+  if (!isId(timezone) || /^[+-]/.test(timezone)) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function validDay(value) {
+  if (!isText(value) || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().startsWith(value);
+}
+
+function validIdList(values) {
+  return Array.isArray(values)
+    && !values.includes(undefined)
+    && values.every(isId)
+    && new Set(values).size === values.length;
+}
+
+function validStudyPreferences(record) {
+  return isRecord(record)
+    && record.id === 'preferences'
+    && validIdList(record.selectedVolumeIds)
+    && validTimeZone(record.timezone)
+    && (!Object.hasOwn(record, 'actionOrder') || validIdList(record.actionOrder));
+}
+
+function validRecordMap(record, validValue) {
+  return isRecord(record)
+    && Object.entries(record).every(([key, value]) => isId(key) && validValue(value));
+}
+
+function validAssessmentAttempt(record) {
+  if (!isRecord(record)) return false;
+  const {
+    attemptId, assessmentId, assessmentVersion, rubricVersion, criterionScores,
+    outcomeScores, outcomeVersions, source, state, startedAt, reviewedAt, answers, selfRating,
+  } = record;
+  return isId(attemptId)
+    && isId(assessmentId)
+    && isPositiveInteger(assessmentVersion)
+    && (!Object.hasOwn(record, 'contentRevision') || isPositiveInteger(record.contentRevision))
+    && (rubricVersion === null || isPositiveInteger(rubricVersion))
+    && validRecordMap(criterionScores, (score) => Number.isInteger(score) && score >= 0 && score <= 3)
+    && validRecordMap(outcomeScores, (score) => Number.isFinite(score) && score >= 0 && score <= 100)
+    && validRecordMap(outcomeVersions, isPositiveInteger)
+    && Object.keys(outcomeScores).every((id) => Object.hasOwn(outcomeVersions, id))
+    && source === 'self-scored'
+    && isDate(startedAt)
+    && ((state === 'draft' && reviewedAt === null) || (state === 'finalized' && isDate(reviewedAt)))
+    && validRecordMap(answers, isText)
+    && (selfRating === null || (Number.isInteger(selfRating) && selfRating >= 1 && selfRating <= 5));
+}
+
+function validReviewCard(record) {
+  return isRecord(record)
+    && isId(record.id)
+    && isPositiveInteger(record.version)
+    && validDay(record.dueDay)
+    && isPositiveInteger(record.intervalDays)
+    && isPositiveInteger(record.revision)
+    && isDate(record.reviewedAt);
+}
+
+function validReviewEvent(record) {
+  return isRecord(record)
+    && isId(record.id)
+    && isId(record.cardId)
+    && isPositiveInteger(record.cardRevision)
+    && REVIEW_GRADES.includes(record.grade)
+    && isDate(record.reviewedAt)
+    && validDay(record.dueDay);
+}
 
 function validSegment(segment) {
   return isRecord(segment)
@@ -512,7 +674,29 @@ const RECORD_VALIDATORS = {
   bookmarks: validBookmark,
   notes: validNote,
   lessonProgress: validProgress,
+  studySettings: validStudyPreferences,
+  assessmentAttempts: validAssessmentAttempt,
+  reviewCards: validReviewCard,
+  reviewEvents: validReviewEvent,
 };
+
+function migrateBackup(backup) {
+  if (backup?.schemaVersion !== 1 || backup.format !== BACKUP_FORMAT) return backup;
+  const legacyStores = Object.keys(LEGACY_PRIMARY_KEYS);
+  const { stores } = backup;
+  if (!isRecord(stores) || Object.keys(stores).length !== legacyStores.length
+      || !legacyStores.every((name) => Object.hasOwn(stores, name))) {
+    throw new TypeError('ব্যাকআপ ফাইলের তথ্য যাচাই করা যায়নি।');
+  }
+  return {
+    ...backup,
+    schemaVersion: SCHEMA_VERSION,
+    stores: {
+      ...stores,
+      ...Object.fromEntries(Object.keys(STUDY_PRIMARY_KEYS).map((name) => [name, []])),
+    },
+  };
+}
 
 function validateBackup(backup) {
   if (!isRecord(backup) || backup.format !== BACKUP_FORMAT
@@ -528,7 +712,8 @@ function validateBackup(backup) {
 
   for (const name of STORES) {
     const records = stores[name];
-    if (!Array.isArray(records) || !records.every(RECORD_VALIDATORS[name])
+    if (!Object.hasOwn(stores, name) || !Array.isArray(records) || records.includes(undefined)
+        || !records.every(RECORD_VALIDATORS[name])
         || new Set(records.map((record) => record[PRIMARY_KEYS[name]])).size !== records.length) {
       throw new TypeError('ব্যাকআপে অসম্পূর্ণ বা পুনরাবৃত্ত তথ্য আছে।');
     }
@@ -538,6 +723,18 @@ function validateBackup(backup) {
       && highlights.get(note.highlightId)?.lessonId !== note.lessonId)
       || new Set(stores.bookmarks.map(bookmarkTarget)).size !== stores.bookmarks.length) {
     throw new TypeError('ব্যাকআপে নোট বা বুকমার্কের সংযোগ যাচাই করা যায়নি।');
+  }
+  const cards = new Map(stores.reviewCards.map((card) => [card.id, card]));
+  const reviewedRevisions = new Set();
+  for (const event of stores.reviewEvents) {
+    const card = cards.get(event.cardId);
+    const key = JSON.stringify([event.cardId, event.cardRevision]);
+    if (!card || card.revision < event.cardRevision || reviewedRevisions.has(key)
+        || (card.revision === event.cardRevision
+          && (card.dueDay !== event.dueDay || card.reviewedAt !== event.reviewedAt))) {
+      throw new TypeError('ব্যাকআপে রিভিউয়ের সংযোগ যাচাই করা যায়নি।');
+    }
+    reviewedRevisions.add(key);
   }
 }
 
@@ -552,15 +749,16 @@ export function parseBackup(text) {
   } catch {
     throw new TypeError('ব্যাকআপ ফাইলটি সঠিক JSON ফরম্যাটে নেই।');
   }
-  validateBackup(backup);
-  return backup;
+  const snapshot = migrateBackup(backup);
+  validateBackup(snapshot);
+  return snapshot;
 }
 
 export async function restoreBackup(backup) {
   if (await annotationScope()) {
     throw new Error('ব্রাউজারের ব্যাকআপ ফেরাতে আগে Google অ্যাকাউন্ট থেকে সাইন আউট করো।');
   }
-  const snapshot = structuredClone(backup);
+  const snapshot = migrateBackup(structuredClone(backup));
   validateBackup(snapshot);
   await transact(STORES, 'readwrite', (stores) => {
     const writes = STORES.flatMap((name) => [

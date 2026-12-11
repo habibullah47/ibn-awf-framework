@@ -3,15 +3,18 @@ import Shell from '../layouts/Shell.astro';
 import LessonCards from '../components/LessonCards.astro';
 import Icon from '../components/Icon.astro';
 import Catalog from '../components/Catalog.astro';
-import { getCatalog } from '../lib/lessons';
+import { getCatalog, sitePath } from '../lib/lessons';
 const books = await getCatalog();
 const lessons = books.flatMap(book => book.volumes.flatMap(volume => volume.lessons));
 ---
 <Shell title="পাঠাগার" page="library" lessons={lessons}>
-  <div class="page-heading"><div><h1>পাঠাগার</h1><p>বই খুলে ভলিউম ও অধ্যায় বেছে নাও।</p></div></div>
+  <div class="page-heading">
+    <div><h1>পাঠাগার</h1><p>বই খুলে ভলিউম ও অধ্যায় বেছে নাও।</p></div>
+    <a class="button neutral" href={sitePath('today/')}>স্টাডি ড্যাশবোর্ড</a>
+  </div>
   <label class="search-field" hidden data-library-search><Icon name="search" /><input type="search" aria-label="অধ্যায় খোঁজো" placeholder="বই, ভলিউম বা অধ্যায় খোঁজো" /></label>
   <section class="dashboard-section" data-catalog-books aria-label="বইসমূহ">
-    {books.length > 0 ? <Catalog books={books} /> : <p class="empty-panel">পাঠাগারে এখনো কোনো অধ্যায় প্রকাশিত হয়নি।</p>}
+    {books.length > 0 ? <Catalog books={books} allowSelection /> : <p class="empty-panel">পাঠাগারে এখনো কোনো অধ্যায় প্রকাশিত হয়নি।</p>}
   </section>
   <section class="dashboard-section" data-catalog-results hidden aria-labelledby="chapter-results">
     <div class="section-heading"><h2 id="chapter-results">মিলে যাওয়া অধ্যায়</h2></div>

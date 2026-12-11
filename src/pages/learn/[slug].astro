@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.astro';
 import NoteDialog from '../../components/NoteDialog.astro';
 import PublicAnnotations from '../../components/PublicAnnotations.astro';
 import { bookPath, getCatalog, renderLesson, sitePath, volumePath } from '../../lib/lessons';
+import { studyCurriculum } from '../../lib/study-content.mjs';
 import '../../styles/catalog.css';
 export async function getStaticPaths() {
   const books = await getCatalog();
@@ -18,6 +19,12 @@ export async function getStaticPaths() {
 }
 const { lesson, lessons, prev, next } = Astro.props;
 const { Content } = await renderLesson(lesson);
+const curriculum = studyCurriculum(lessons);
+const studyLesson = curriculum.lessons.find(entry => entry.id === lesson.id);
+const axesById = new Map(curriculum.axes.map(axis => [axis.id, axis.shortTitle]));
+const checks = curriculum.assessments.filter(assessment => assessment.lessonId === lesson.id);
+const diagnostic = checks.find(assessment => assessment.stage === 'diagnostic');
+const recalls = curriculum.recallCards.filter(card => card.lessonId === lesson.id);
 const bn = new Intl.NumberFormat('bn-BD');
 const volumeLabel = `ভলিউম ${bn.format(lesson.volume.order)}`;
 const volumeHref = volumePath(lesson.book, lesson.volume);
@@ -42,7 +49,17 @@ const colors = [
         </div>
         <h1>{lesson.title}</h1>
         <p>{lesson.summary}</p>
+        {studyLesson ? (
+          <div class="reader-curriculum">
+            <p><strong>এই পাঠ যুক্ত হবে</strong> · {studyLesson.partTitle} · {volumeLabel} · {studyLesson.curriculumSubjectId}
+              {' · '}{studyLesson.primaryAxisId && axesById.get(studyLesson.primaryAxisId)} · {studyLesson.required ? 'আবশ্যিক' : 'ঐচ্ছিক'}</p>
+            {studyLesson.secondaryAxisIds.length > 0 && <p>সম্পর্কিত বিষয় · {studyLesson.secondaryAxisIds.map(id => axesById.get(id)).join(' · ')}</p>}
+          </div>
+        ) : <p class="notice">খসড়া অধ্যায়</p>}
       </header>
+      {diagnostic && studyLesson && (
+        <p class="reader-check-start"><a class="button neutral" href={`${studyLesson.checkHref}#assessment-${diagnostic.id}`}>শুরুতে নিজের ধারণা যাচাই</a></p>
+      )}
       <details class="mobile-toc">
         <summary>এই পাঠের সূচি</summary>
         <nav aria-label="পাঠের সূচি">{lesson.sections.map(section => <a href={`#${section.id}`}>{section.title}</a>)}</nav>
@@ -56,8 +73,14 @@ const colors = [
       <article data-reader-body>
         <Content />
       </article>
+      {recalls.map(card => (
+        <template data-recall-section={card.sectionId}>
+          <a class="button neutral" href={`${curriculum.reviewHref}#recall-${card.id}`} aria-label={`রিকল · ${card.prompt}`}>রিকল অনুশীলন</a>
+        </template>
+      ))}
       <div class="reader-end">
         <button class="button primary" type="button" data-mark-read data-personal hidden aria-pressed="false"><Icon name="check" size={18}/><span data-read-label>পড়া শেষ</span></button>
+        {studyLesson && <a class="button neutral" href={studyLesson.checkHref}>{checks.length ? 'অধ্যায় যাচাই শুরু' : 'অধ্যায় যাচাইয়ের অবস্থা'}</a>}
         <p data-reader-progress></p>
       </div>
       <PublicAnnotations />

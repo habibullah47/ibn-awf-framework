@@ -249,6 +249,9 @@ select { appearance: none; min-height: 2.7rem; max-width: 100%; border: 1px soli
 .section-actions .button { font-size: .79rem; font-weight: 650; padding: .22rem .48rem; min-height: 1.9rem; }
 .reader-end { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .7rem; margin-top: 1.4rem; padding: .85rem; border-radius: .7rem; background: var(--green-soft); }
 .reader-end p { color: var(--green-deep); font-size: .86rem; }
+.reader-header .reader-curriculum { margin-top: .75rem; }
+.reader-header .reader-curriculum p { font-size: .85rem; margin: .2rem 0; }
+.reader-check-start { margin: .7rem 0; }
 .lesson-pager { display: flex; flex-wrap: wrap; gap: .7rem; margin-top: 1rem; }
 .lesson-pager a { flex: 1 1 12rem; border-radius: .7rem; border: 1px solid var(--line); background: var(--surface); color: var(--green); padding: .7rem .85rem; text-decoration: none; }
 .lesson-pager a:hover { border-color: var(--green); }

@@ -1,52 +1,146 @@
 ---
-import type { Lesson } from '../lib/lessons';
-interface Props { lessons: Lesson[] }
 import Icon from './Icon.astro';
-import LessonCards from './LessonCards.astro';
-const { lessons } = Astro.props;
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const first = lessons[0];
-const bn = new Intl.NumberFormat('bn-BD');
-const zero = bn.format(0);
+import { sitePath } from '../lib/lessons';
+import { studyJson } from '../lib/study-content.mjs';
+import '../styles/dashboard.css';
+
+interface Props {
+  curriculum: {
+    axes: { id: string; title: string; shortTitle: string }[];
+    volumes: { id: string; title: string; href: string }[];
+  };
+}
+const { curriculum } = Astro.props;
+const manifest = studyJson(curriculum);
 ---
-<div class="page-heading dashboard-heading">
-  <div>
-    <h1>আজকের পড়াশোনা</h1>
-    <p>পাঠ পড়ো, গুরুত্বপূর্ণ অংশ চিহ্নিত করো, আর নিজের অগ্রগতি দেখো।</p>
-  </div>
-  <span class="today-date" data-date hidden></span>
-</div>
-
-<section class="hero" aria-labelledby="hero-title">
-  <img class="hero-image" src={`${base}/images/study-books.jpg`} alt="" width="960" height="640" fetchpriority="high" />
-  <div class="hero-copy">
-    <span class="hero-label"><Icon name="book" size={16} /><span data-continue-label>নমুনা পাঠ</span></span>
-    <h2 id="hero-title" data-continue-title>{first?.title ?? 'পাঠাগার'}</h2>
-    <p data-continue-summary>{first?.summary ?? 'পাঠ যোগ হলে এখানে দেখা যাবে।'}</p>
-    <a class="button gold" data-continue-link href={first ? `${base}/learn/${first.slug}/` : `${base}/library/`}>পড়া শুরু করো</a>
-  </div>
-</section>
-
-<section class="dashboard-section" aria-labelledby="progress-title">
-  <div class="section-heading"><h2 id="progress-title">তোমার অগ্রগতি</h2><p data-progress-percent></p></div>
-  <div class="stat-grid">
-    <div class="stat-card">
-      <span class="tile-icon mint"><Icon name="progress" size={22}/></span>
-      <div><p>পড়া শেষ</p><strong><span data-read-count>{zero}</span><span class="stat-total"> / {bn.format(lessons.length)}</span></strong></div>
-      <progress class="reading-meter" data-reading-meter value="0" max={Math.max(1, lessons.length)} aria-label="পড়া শেষের অগ্রগতি"></progress>
+<div class="study-dashboard" data-study-dashboard>
+  <header class="page-heading study-heading">
+    <div>
+      <h1>আজকের পড়াশোনা</h1>
+      <p>পড়া, দক্ষতার প্রমাণ ও পরের কাজ এক জায়গায় দেখো।</p>
     </div>
-    <a class="stat-card" href={`${base}/saved/`}>
-      <span class="tile-icon sand"><Icon name="bookmark" size={22}/></span>
-      <div><p>সেভ করা অংশ</p><strong data-saved-count>{zero}</strong></div>
-    </a>
-    <a class="stat-card" href={`${base}/notes/`}>
-      <span class="tile-icon lavender"><Icon name="note" size={22}/></span>
-      <div><p>আমার নোট</p><strong data-note-count>{zero}</strong></div>
-    </a>
-  </div>
-</section>
+    <span class="today-date" data-study-date hidden></span>
+  </header>
 
-<section class="dashboard-section" aria-labelledby="lessons-title">
-  <div class="section-heading"><h2 id="lessons-title">নমুনা পাঠ</h2><a class="text-link" href={`${base}/library/`}>সব পাঠ দেখো</a></div>
-  <LessonCards lessons={lessons} />
-</section>
+  <div class="study-toolbar" data-personal hidden>
+    <div>
+      <label for="study-scope">পড়ার পরিধি</label>
+      <select id="study-scope" data-study-scope>
+        <option value="volumes">আমার ভলিউম</option>
+        <option value="part">বর্তমান পার্ট</option>
+        <option value="all">পুরো প্রকাশিত কারিকুলাম</option>
+      </select>
+      <p class="study-scope-label" data-study-scope-label aria-live="polite"></p>
+    </div>
+    <button class="button neutral" type="button" data-open-volume-picker aria-controls="study-volume-picker" aria-expanded="false"><Icon name="library" size={18}/> ভলিউম বেছে নাও</button>
+  </div>
+
+  <section class="study-volume-picker" id="study-volume-picker" aria-labelledby="study-volume-title" hidden>
+    <form data-study-volume-form>
+      <h2 id="study-volume-title">আমার ভলিউম</h2>
+      <p>যে ভলিউমগুলো এখন পড়তে চাও সেগুলো বেছে নাও।</p>
+      <fieldset>
+        <legend class="sr-only">প্রকাশিত ভলিউম</legend>
+        {curriculum.volumes.map(volume => (
+          <div class="study-volume-option">
+            <label><input type="checkbox" name="volume" value={volume.id}/> {volume.title}</label>
+            <a class="text-link" href={volume.href} aria-label={`${volume.title} দেখো`}>দেখো</a>
+          </div>
+        ))}
+      </fieldset>
+      {!curriculum.volumes.length && <p>প্রকাশিত ভলিউম এলে এখানে দেখা যাবে।</p>}
+      <button class="button primary" type="submit">বাছাই সেভ করো</button>
+    </form>
+  </section>
+
+  <div data-personal hidden>
+    <section class="study-resume" aria-labelledby="study-resume-title">
+      <div class="study-resume-main">
+        <span class="study-resume-icon"><Icon name="book" size={24}/></span>
+        <div>
+          <div class="study-resume-kicker" data-study-resume-label>পড়া চালিয়ে যাও</div>
+          <h2 id="study-resume-title" data-study-resume-title>পাঠাগার</h2>
+          <p data-study-resume-summary hidden></p>
+        </div>
+      </div>
+      <a class="button gold" data-study-resume-link href={sitePath('library/')}><span data-study-resume-action>পাঠাগার খোলো</span> <Icon name="chevron" size={16}/></a>
+      <a class="study-bookmark-link" data-study-bookmark hidden></a>
+    </section>
+
+    <section aria-labelledby="study-metrics-heading" class="study-block">
+      <h2 id="study-metrics-heading">তোমার অগ্রগতি</h2>
+      <div class="study-metrics">
+        <div class="study-metric">
+          <span class="tile-icon mint"><Icon name="book" size={22}/></span>
+          <h3>পড়া শেষ</h3>
+          <strong data-metric="read-value">—</strong>
+          <p data-metric="read-detail"></p>
+          <progress data-metric="read-meter" value="0" max="100" aria-label="পড়া শেষের অগ্রগতি" hidden></progress>
+        </div>
+        <div class="study-metric">
+          <span class="tile-icon lavender"><Icon name="compass" size={22}/></span>
+          <h3>প্রমাণিত দক্ষতা</h3>
+          <strong data-metric="skill-value">—</strong>
+          <p data-metric="skill-detail"></p>
+        </div>
+        <div class="study-metric">
+          <span class="tile-icon sand"><Icon name="check" size={22}/></span>
+          <h3>মূল্যায়ন সম্পন্ন</h3>
+          <strong data-metric="coverage-value">—</strong>
+          <p data-metric="coverage-detail"></p>
+          <progress data-metric="coverage-meter" value="0" max="100" aria-label="মূল্যায়ন সম্পন্নের অগ্রগতি" hidden></progress>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-block" aria-labelledby="study-actions-title">
+      <div class="study-section-heading">
+        <h2 id="study-actions-title">পরের কাজ</h2>
+        <button class="button neutral" type="button" data-study-all-actions aria-expanded="false" aria-controls="study-actions" hidden>সব কাজ দেখো</button>
+      </div>
+      <ol class="study-actions" id="study-actions" data-study-actions></ol>
+      <p class="study-placeholder" data-study-action-empty hidden>এই পরিধিতে এখন কোনো কাজ বাকি নেই।</p>
+    </section>
+
+    <section class="study-block" aria-labelledby="study-chart-title">
+      <div class="study-section-heading">
+        <h2 id="study-chart-title">ছয় কোণে অগ্রগতি</h2>
+        <div class="study-modes" role="group" aria-label="চার্টে কী দেখাবে">
+          <button class="button neutral" type="button" data-study-chart-mode="skill" aria-pressed="true">দক্ষতা</button>
+          <button class="button neutral" type="button" data-study-chart-mode="read" aria-pressed="false">পড়া</button>
+          <button class="button neutral" type="button" data-study-chart-mode="both" aria-pressed="false">দুটোই</button>
+        </div>
+      </div>
+      <div class="study-chart-card">
+        <div class="study-chart">
+          <svg data-study-radar viewBox="0 0 330 265" aria-hidden="true"></svg>
+          <ul class="study-legend" aria-label="চার্টের চিহ্ন">
+            <li data-study-legend="skill"><i aria-hidden="true"></i> প্রমাণিত দক্ষতা</li>
+            <li data-study-legend="read" hidden><i aria-hidden="true"></i> পড়া শেষ</li>
+          </ul>
+        </div>
+        <div class="study-axis-panel">
+          <div class="study-axis-select">
+            <label for="study-axis">কোণ বেছে নাও</label>
+            <select id="study-axis" data-study-axis aria-controls="study-axis-details">
+              {curriculum.axes.map(axis => <option value={axis.id}>{axis.shortTitle || axis.title}</option>)}
+            </select>
+          </div>
+          <div id="study-axis-details" data-study-axis-details></div>
+        </div>
+      </div>
+      <details class="study-chart-table">
+        <summary>চার্টের হিসাব টেবিলে দেখো</summary>
+        <div class="study-table-scroll">
+          <table>
+            <thead><tr><th scope="col">কোণ</th><th scope="col">পড়া শেষ</th><th scope="col">দক্ষতা</th><th scope="col">মূল্যায়ন</th></tr></thead>
+            <tbody data-study-chart-table></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <noscript><p>স্টাডি ড্যাশবোর্ড খোলার জন্য JavaScript চালু করো। <a href={sitePath('library/')}>পাঠাগারে যাও</a></p></noscript>
+</div>
+<script id="study-curriculum" type="application/json" set:html={manifest}></script>

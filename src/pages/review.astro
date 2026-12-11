@@ -1,0 +1,23 @@
+---
+import Shell from '../layouts/Shell.astro';
+import { getLessons } from '../lib/lessons';
+import { studyCurriculum, studyJson } from '../lib/study-content.mjs';
+import '../styles/assessment.css';
+
+const lessons = await getLessons();
+const manifest = studyJson(studyCurriculum(lessons));
+---
+<Shell title="রিভিউ" page="review" lessons={lessons}>
+  <div class="study-practice" data-review-root>
+    <header class="page-heading study-practice-heading">
+      <div>
+        <h1>রিভিউ</h1>
+        <p>স্মৃতি থেকে উত্তর দাও এবং নতুন পরিস্থিতিতে শেখা বিষয় প্রয়োগ করো।</p>
+      </div>
+    </header>
+    <p class="study-practice-meta" data-review-clock data-personal hidden></p>
+    <div class="study-practice-list" data-review-cards data-personal hidden></div>
+    <noscript>রিভিউয়ের জন্য JavaScript চালু করো।</noscript>
+  </div>
+  <script id="study-curriculum" type="application/json" set:html={manifest} />
+</Shell>
